@@ -6,7 +6,8 @@
 
 Writes buku/resources/fig-4-auprc-boxplot.png.
 
-Source: results/clean_summary.csv (frozen, 96 rows), read only. One box per
+Source: results/seeds/seed42/clean_summary.csv (the seed-42 re-run BAB 4
+reports; C.BAB4_CLEAN_SUMMARY), 96 rows, read only. One box per
 dataset over every executed cell: all models (XGBoost included), all three
 conditions (Terpusat, IID, Non-IID) and both arms (SMOTE, tanpa SMOTE). The
 individual cells are drawn over the box, because PaySim is bimodal (GBM and
@@ -38,16 +39,16 @@ def main() -> None:
     C.apply_style()
     import matplotlib.pyplot as plt
 
-    df = C.read_csv(C.CLEAN_SUMMARY, ["dataset", "model", "scheme",
+    df = C.read_csv(C.BAB4_CLEAN_SUMMARY, ["dataset", "model", "scheme",
                                       "oversampling", "test_auprc",
                                       "baseline_auprc"])
     if len(df) != N_CELLS:
-        C.fail(f"expected {N_CELLS} cells in {C.CLEAN_SUMMARY}, found {len(df)}")
+        C.fail(f"expected {N_CELLS} cells in {C.BAB4_CLEAN_SUMMARY}, found {len(df)}")
     unknown = set(df["dataset"]) - set(C.DATASET_ORDER)
     if unknown:
-        C.fail(f"unknown dataset code(s) {sorted(unknown)} in {C.CLEAN_SUMMARY}")
+        C.fail(f"unknown dataset code(s) {sorted(unknown)} in {C.BAB4_CLEAN_SUMMARY}")
     if df["test_auprc"].isna().any() or not df["test_auprc"].between(0, 1).all():
-        C.fail(f"test_auprc outside [0, 1] or missing in {C.CLEAN_SUMMARY}")
+        C.fail(f"test_auprc outside [0, 1] or missing in {C.BAB4_CLEAN_SUMMARY}")
 
     datasets = [d for d in C.DATASET_ORDER if d in set(df["dataset"])]
     values, labels = [], []

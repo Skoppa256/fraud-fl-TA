@@ -45,6 +45,13 @@ SHAP_SUMMARY = RESULTS / "shap_v2" / "shap_summary_v2.csv"    # frozen
 SHAP_V2 = RESULTS / "shap_v2"                                 # frozen
 SEPARABILITY = PROJECT_ROOT / "analysis" / "separability" / "separability_summary.csv"
 
+# BAB 4 reports the seed-42 re-run (results/seeds/seed42/, the 2026-11-13 code
+# path), not the frozen record above — the author's decision, 2026-11-30. The
+# BAB 4 figures read these; the record files stay where they are, unchanged.
+BAB4_ROOT = RESULTS / "seeds" / "seed42"
+BAB4_CLEAN_SUMMARY = BAB4_ROOT / "clean_summary.csv"
+BAB4_SHAP_SUMMARY = BAB4_ROOT / "shap_v2" / "shap_summary_v2.csv"
+
 SEED = 42  # the single training seed of record
 
 # --------------------------------------------------------------------------- #

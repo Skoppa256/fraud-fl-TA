@@ -1480,7 +1480,7 @@ FFD diimplementasikan sebagai jaringan 1D CNN, sedangkan BERT menggunakan arsite
 
 FedXGBllr diimplementasikan dengan mengacu pada baseline hfedxgboost pada repositori Flower. Pada tahap pertama, setiap client melatih sejumlah pohon XGBoost. Ensemble lokal tersebut kemudian dihimpun menjadi ensemble gabungan berukuran $M times K$, dengan $M$ sebagai jumlah pohon per client dan $K$ sebagai jumlah client. Pada tahap kedua, output ensemble gabungan digunakan oleh jaringan 1D CNN untuk mempelajari bobot kontribusi setiap pohon. Ukuran kernel dan stride CNN ditetapkan sama dengan jumlah pohon per client sehingga setiap langkah konvolusi mencakup seluruh pohon dari satu client. Parameter CNN dilatih secara lokal dan diagregasi menggunakan FedAvg.
 
-Batas maksimum putaran setiap model disajikan pada @tab-3-hp-umum. Batas putaran FedXGBllr pada ULB Credit Card dan BAF mengikuti konfigurasi baseline hfedxgboost sehingga berbeda dari model lainnya. Jumlah putaran yang dijalankan dapat lebih kecil daripada batas tersebut apabila kriteria early stopping terpenuhi.
+Batas maksimum putaran setiap model disajikan pada @tab-3-hp-umum. Batas putaran FedXGBllr pada ULB Credit Card dan BAF mengikuti konfigurasi baseline hfedxgboost sehingga berbeda dari model lainnya. Jumlah putaran yang dijalankan dapat lebih kecil daripada batas tersebut apabila kriteria early stopping terpenuhi. Membatasi FedXGBllr pada 20 putaran mengubah AUPRC validasi paling besar 1,3% dan tidak mengubah 5 dari 11 konfigurasi. Namun, pada ULB dan BAF kondisi Non-IID dengan SMOTE, AUPRC validasi tertinggi baru dicapai pada putaran ke-50 sehingga training kedua konfigurasi tersebut berhenti pada batas putaran.
 
 Validation set terpusat digunakan sebagai sumber evaluasi global pada seluruh skema. Pada LR, SVM, FFD, dan BERT, AUPRC validasi digunakan untuk memantau model global dan menentukan early stopping ketika tidak terjadi peningkatan selama sejumlah putaran berturut-turut. Pada GBM, AUPRC validasi digunakan untuk memilih prefix boosting dan model client terbaik. Pada FedXGBllr, AUPRC validasi digunakan untuk memantau training CNN dan menentukan early stopping.
 
@@ -1537,10 +1537,11 @@ Hyperparameter ditetapkan melalui pencarian terbatas serta nilai acuan dari pust
     [dim_feedforward / dropout], [256 / 0,1],
     [batch_size / learning rate / weight_decay], [64 / 0,001 / 0,0001],
 
-    table.cell(rowspan: 6)[FedXGBllr],
+    table.cell(rowspan: 7)[FedXGBllr],
     [Jumlah pohon per-client], [50],
     [XGBoost: max_depth / learning_rate], [6 / 0,1],
     [XGBoost: subsample / alpha / gamma], [0,8 / 5 / 5],
+    [XGBoost: base_score], [0,5],
     [1D CNN kernel_size (= stride)], [sama dengan jumlah pohon per-client (50)],
     [1D CNN learning rate], [0,0005],
     [Iterasi CNN per putaran], [50],
@@ -1672,12 +1673,12 @@ kemampuan model mendeteksi fraud pada satu kondisi operasional tertentu.
   table(
     columns: (auto, auto, auto, auto),
     table.header([Model], [Terpusat], [Non-IID], [IID]),
-    [LR], [0,750], [0,757], [0,758],
+    [LR], [0,750], [0,757], [0,757],
     [SVM], [0,784], [0,743], [0,741],
     [GBM], [0,761], [0,726], [0,698],
-    [FFD], [0,788], [0,814], [0,802],
-    [BERT], [0,774], [0,779], [0,818],
-    [FedXGBllr], [—], [0,724], [0,712],
+    [FFD], [0,788], [0,816], [0,795],
+    [BERT], [0,774], [0,820], [0,809],
+    [FedXGBllr], [—], [0,783], [0,788],
     [XGBoost], [0,838], [—], [—],
   ),
   caption: [AUPRC test pada ULB tanpa SMOTE],
@@ -1691,9 +1692,9 @@ kemampuan model mendeteksi fraud pada satu kondisi operasional tertentu.
     [LR], [0,144], [0,139], [0,144],
     [SVM], [0,144], [0,119], [0,085],
     [GBM], [0,161], [0,162], [0,137],
-    [FFD], [0,159], [0,157], [0,158],
-    [BERT], [0,169], [0,167], [0,167],
-    [FedXGBllr], [—], [0,151], [0,141],
+    [FFD], [0,159], [0,157], [0,159],
+    [BERT], [0,169], [0,166], [0,166],
+    [FedXGBllr], [—], [0,152], [0,148],
     [XGBoost], [0,157], [—], [—],
   ),
   caption: [AUPRC test pada BAF tanpa SMOTE],
@@ -1707,9 +1708,9 @@ kemampuan model mendeteksi fraud pada satu kondisi operasional tertentu.
     [LR], [0,603], [0,601], [0,612],
     [SVM], [0,605], [0,577], [0,311],
     [GBM], [0,996], [0,996], [0,995],
-    [FFD], [0,745], [0,647], [0,756],
-    [BERT], [0,830], [0,660], [0,858],
-    [FedXGBllr], [—], [0,996], [0,996],
+    [FFD], [0,745], [0,647], [0,750],
+    [BERT], [0,830], [0,752], [0,884],
+    [FedXGBllr], [—], [0,995], [0,996],
     [XGBoost], [0,985], [—], [—],
   ),
   caption: [AUPRC test pada PaySim tanpa SMOTE],
@@ -1759,7 +1760,7 @@ partisinya.
     [SVM], [0,878], [0,892], [0,892],
     [GBM], [0,851], [0,824], [0,770],
     [FFD], [0,865], [0,865], [0,865],
-    [BERT], [0,878], [0,892], [0,851],
+    [BERT], [0,878], [0,878], [0,878],
     [FedXGBllr], [—], [0,851], [0,878],
     [XGBoost], [0,892], [—], [—],
   ),
@@ -1774,9 +1775,9 @@ partisinya.
     [LR], [0,528], [0,521], [0,527],
     [SVM], [0,524], [0,477], [0,404],
     [GBM], [0,563], [0,560], [0,519],
-    [FFD], [0,545], [0,550], [0,548],
-    [BERT], [0,564], [0,574], [0,570],
-    [FedXGBllr], [—], [0,537], [0,525],
+    [FFD], [0,544], [0,548], [0,551],
+    [BERT], [0,564], [0,569], [0,565],
+    [FedXGBllr], [—], [0,533], [0,538],
     [XGBoost], [0,545], [—], [—],
   ),
   caption: [Recall\@5%FPR test pada BAF tanpa SMOTE],
@@ -1790,8 +1791,8 @@ partisinya.
     [LR], [0,919], [0,933], [0,922],
     [SVM], [0,932], [0,907], [0,571],
     [GBM], [0,999], [0,999], [0,996],
-    [FFD], [0,944], [0,886], [0,953],
-    [BERT], [0,997], [0,972], [0,996],
+    [FFD], [0,945], [0,877], [0,957],
+    [BERT], [0,997], [0,994], [0,996],
     [FedXGBllr], [—], [0,996], [0,996],
     [XGBoost], [0,996], [—], [—],
   ),
@@ -1826,61 +1827,39 @@ slope pada seluruh konfigurasi yang dievaluasi.
     table.cell(colspan: 7)[*ULB*],
     [Terpusat, tanpa SMOTE], [0,95], [0,48], [0,93], [0,78], [—], [1,17],
     [Terpusat, SMOTE], [0,83], [0,72], [0,92], [0,66], [—], [1,12],
-    [Non-IID ($alpha$ = 0,5), tanpa SMOTE], [0,92], [0,45], [0,90], [0,65], [0,93], [—],
-    [Non-IID ($alpha$ = 0,5), SMOTE], [0,82], [0,70], [0,88], [0,53], [14,06], [—],
-    [IID, tanpa SMOTE], [0,93], [0,45], [0,93], [0,81], [0,92], [—],
-    [IID, SMOTE], [0,78], [0,56], [0,93], [0,61], [12,34], [—],
+    [Non-IID ($alpha$ = 0,5), tanpa SMOTE], [0,92], [0,45], [0,91], [0,77], [0,96], [—],
+    [Non-IID ($alpha$ = 0,5), SMOTE], [0,83], [0,70], [0,85], [0,54], [0,68], [—],
+    [IID, tanpa SMOTE], [0,93], [0,45], [0,93], [0,82], [0,78], [—],
+    [IID, SMOTE], [0,78], [0,56], [0,95], [0,55], [0,67], [—],
     table.cell(colspan: 7)[*BAF*],
     [Terpusat, tanpa SMOTE], [1,04], [1,02], [1,02], [1,29], [—], [1,23],
-    [Non-IID ($alpha$ = 0,5), tanpa SMOTE], [1,86], [1,03], [0,96], [0,90], [9,19], [—],
-    [Non-IID ($alpha$ = 0,5), SMOTE], [0,58], [1,03], [0,28], [0,29], [12,21], [—],
-    [IID, tanpa SMOTE], [1,04], [0,94], [1,01], [1,00], [24,68], [—],
+    [Non-IID ($alpha$ = 0,5), tanpa SMOTE], [1,86], [1,03], [0,97], [0,88], [1,00], [—],
+    [Non-IID ($alpha$ = 0,5), SMOTE], [0,58], [1,03], [0,28], [0,27], [0,85], [—],
+    [IID, tanpa SMOTE], [1,04], [0,94], [1,01], [0,97], [1,07], [—],
     table.cell(colspan: 7)[*PaySim*],
     [Terpusat, tanpa SMOTE], [1,00], [0,91], [0,95], [0,92], [—], [1,47],
     [Terpusat, SMOTE], [0,97], [1,78], [0,97], [1,28], [—], [1,44],
-    [Non-IID ($alpha$ = 0,5), tanpa SMOTE], [1,36], [1,00], [1,42], [0,79], [n/d], [—],
-    [Non-IID ($alpha$ = 0,5), SMOTE], [1,39], [1,46], [1,32], [1,06], [n/d], [—],
-    [IID, tanpa SMOTE], [1,00], [1,05], [1,03], [1,22], [35,08], [—],
-    [IID, SMOTE], [0,97], [1,82], [1,03], [0,96], [23,76], [—],
+    [Non-IID ($alpha$ = 0,5), tanpa SMOTE], [1,36], [1,00], [1,33], [1,13], [2,69], [—],
+    [Non-IID ($alpha$ = 0,5), SMOTE], [1,39], [1,46], [1,30], [4,30], [2,69], [—],
+    [IID, tanpa SMOTE], [1,00], [1,05], [1,05], [1,06], [1,62], [—],
+    [IID, SMOTE], [0,97], [1,82], [1,03], [1,07], [1,80], [—],
   ),
   caption: [Calibration slope test per model dan kondisi pada ketiga dataset],
 ) <tab-4-cal-slope>
 
-Metrik kalibrasi pendukung menunjukkan pola yang berbeda dari kedua metrik
-utama AUPRC dan Recall\@5%FPR. Calibration slope FedXGBllr yang relatif tinggi
-di beberapa kondisi dengan nilai maksimum mencapai 35,08 terhadap nilai ideal 1
-menunjukkan bahwa probabilitas prediksi FedXGBllr kurang bervariasi. Berbeda
-dengan nilai AUPRC, hal ini menunjukkan bahwa perbedaan probabilitas tiap
-transaksi yang dideteksi oleh FedXGBllr terlalu sempit dibandingkan risiko
-sebenarnya. Maka dari itu, AUPRC yang tinggi menunjukkan bahwa model ini mampu
-menempatkan transaksi yang benar-benar fraud pada urutan risiko yang lebih
-tinggi daripada transaksi normal namun nilai calibration slope menunjukkan
-bahwa angka probabilitas yang dihasilkan belum dapat langsung dipercaya sebagai
-besarnya peluang fraud.
+Calibration slope FedXGBllr berada pada rentang 0,67–2,69 dengan median 1,00 sehingga sebanding dengan model federated lainnya. Slope yang jauh di atas 1 hanya muncul pada PaySim, yaitu 1,62–2,69, sedangkan pada ULB dan BAF slope berada pada rentang 0,67–1,07. Slope di atas 1 pada PaySim juga terlihat pada GBM dan LR. Calibration slope di atas 1 berarti probabilitas prediksi kurang bervariasi dibandingkan risiko yang teramati, bukan berarti kemampuan model mengurutkan risiko buruk. Adapun slope 0,67 dan 0,68 pada ULB dengan SMOTE menunjukkan probabilitas yang sedikit terlalu ekstrem setelah oversampling. Pola ini juga terlihat pada LR di ULB, yang slope-nya turun dari 0,92–0,93 tanpa SMOTE menjadi 0,78–0,83 dengan SMOTE.
 
-Adapun model federated lainnya, yaitu LR, GBM, FFD, dan BERT, memperoleh median
-calibration slope antara 0,86 dan 0,97 sedangkan XGBoost terpusat memperoleh
-1,23. Nilai yang relatif lebih dekat dengan nilai ideal 1 tersebut menunjukkan
-bahwa variasi probabilitas prediksi secara umum lebih sesuai dengan perbedaan
-risiko fraud yang sebenarnya. Pengecualian terjadi pada FFD dan BERT di BAF
-kondisi Non-IID dengan SMOTE yang memperoleh slope sebesar 0,28 dan 0,29 yang
-menunjukkan bahwa perbedaan probabilitas prediksi terlalu ekstrem dibandingkan
-perbedaan risiko yang teramati. Kedua konfigurasi tersebut juga mengalami
-penurunan AUPRC sebesar 71,0% dan 73,2% setelah SMOTE sehingga kemampuan
-mengurutkan transaksi berdasarkan risiko melemah bersamaan dengan buruknya
-kalibrasi probabilitas. Hal ini menunjukkan bahwa penilaian model perlu
-mempertimbangkan kemampuan mengurutkan risiko dan ketepatan probabilitas secara
-terpisah.
+Model federated lainnya, yaitu LR, GBM, FFD, dan BERT, memperoleh median calibration slope antara 0,88 dan 1,00, sedangkan XGBoost terpusat memperoleh 1,23. Pengecualian terjadi pada FFD dan BERT di BAF kondisi Non-IID dengan SMOTE yang memperoleh slope sebesar 0,28 dan 0,27. Slope di bawah 1 tersebut menunjukkan bahwa perbedaan probabilitas prediksi terlalu ekstrem dibandingkan perbedaan risiko yang teramati. Kedua konfigurasi tersebut juga mengalami penurunan AUPRC sebesar 70,9% dan 70,7% setelah SMOTE. Dengan demikian, kemampuan mengurutkan transaksi berdasarkan risiko melemah bersamaan dengan buruknya kalibrasi probabilitas. Hal ini menunjukkan bahwa penilaian model perlu mempertimbangkan kemampuan mengurutkan risiko dan ketepatan probabilitas secara terpisah.
 
 === Performa Antar Paradigma Agregasi
 
 Paradigma agregasi tree ensemble pada model FedXGBllr menunjukkan performa yang
 lebih baik daripada performa paradigma agregasi FedAvg pada model parametrik LR dan
 SVM. Performa terbaik AUPRC LR dan SVM pada PaySim diraih pada nilai 0,656 dan
-0,632 dalam kondisi IID dengan SMOTE sedangkan performa terbaik FedXGBllr pada
-PaySim diraih pada nilai 0,996 dalam seluruh kondisi baik IID maupun Non-IID.
+0,632 dalam kondisi IID dengan SMOTE sedangkan FedXGBllr pada
+PaySim mencapai 0,996 pada kondisi IID dan 0,995 pada kondisi Non-IID.
 Adapun pada ULB, performa terbaik LR dan SVM diraih pada nilai 0,772 dengan SMOTE dan 0,743
-sedangkan performa terbaik FedXGBllr diraih pada nilai 0,806 dengan SMOTE. FedXGBllr secara
+sedangkan performa terbaik FedXGBllr diraih pada nilai 0,816 dengan SMOTE. FedXGBllr secara
 keseluruhan memiliki performa AUPRC lebih baik daripada performa paradigma agregasi
 FedAvg.
 
@@ -1888,28 +1867,20 @@ Paradigma agregasi accuracy-weighted FedAvg pada model deep learning, yaitu FFD 
 BERT apabila dibandingkan dengan model FedXGBllr memiliki karakteristik yang
 berbeda. Model deep learning seperti FFD dan BERT menunjukkan performa AUPRC yang lebih baik
 daripada model FedXGBllr pada kondisi partisi data IID. Hal ini ditunjukkan oleh
-perolehan nilai 0,158 dan 0,167 oleh model FFD dan BERT dibandingkan nilai 0,141
+perolehan nilai 0,159 dan 0,166 oleh model FFD dan BERT dibandingkan nilai 0,148
 oleh model FedXGBllr pada dataset BAF kondisi partisi IID. Berbeda halnya pada
 kondisi partisi data Non-IID, penurunan performa yang cukup signifikan dialami oleh
-model deep learning dengan nilai 0,045 dan 0,045 pada model FFD dan BERT
-dibandingkan nilai 0,137 pada model FedXGBllr pada dataset BAF dengan kondisi
+model deep learning dengan nilai 0,046 dan 0,049 pada model FFD dan BERT
+dibandingkan nilai 0,140 pada model FedXGBllr pada dataset BAF dengan kondisi
 partisi Non-IID dengan SMOTE. Hal yang serupa terjadi pada dataset PaySim dengan
 kondisi partisi Non-IID tanpa SMOTE di mana model deep learning memperoleh nilai 0,647 dan
-0,660 pada model FFD dan BERT dibandingkan nilai 0,996 pada model FedXGBllr. Hasil
+0,752 pada model FFD dan BERT dibandingkan nilai 0,995 pada model FedXGBllr. Hasil
 ini menunjukkan model deep learning yang pada kondisi tertentu dapat menghasilkan performa
 lebih baik daripada model FedXGBllr namun juga memiliki stabilitas yang buruk di
 kondisi lain terutama pada partisi Non-IID di mana FedXGBllr masih dapat
 mempertahankan stabilitasnya.
 
-Secara keseluruhan, performa antar paradigma agregasi bergantung pada karakteristik
-dataset dan distribusi data serta metrik penilaian yang digunakan. FedXGBllr dengan
-paradigma agregasi tree ensemble memberikan performa yang lebih baik dibandingkan
-dengan model LR dan SVM dengan paradigma agregasi FedAvg namun masih sedikit di
-bawah performa terbaik model FFD dan BERT dengan paradigma agregasi
-accuracy-weighted FedAvg. Namun di lain sisi, model FFD dan BERT dengan paradigma
-agregasi accuracy-weighted FedAvg memiliki ketahanan stabilitas yang buruk terhadap
-kondisi partisi data yang bersifat Non-IID dibandingkan dengan model FedXGBllr yang
-masih dapat mempertahankan performanya di bawah kondisi data Non-IID.
+Secara keseluruhan, performa antar paradigma agregasi bergantung pada karakteristik dataset, distribusi data, dan metrik penilaian yang digunakan. FedXGBllr dengan tree ensemble aggregation mengungguli LR dan SVM dengan FedAvg pada ketiga dataset. Pada BAF, FedXGBllr masih berada di bawah capaian terbaik GBM, FFD, dan BERT. Pada ULB, FedXGBllr berada di bawah GBM dan BERT, sedangkan dengan FFD hampir setara, yaitu 0,816 dan 0,819. Namun di lain sisi, FFD dan BERT dengan accuracy-weighted FedAvg memiliki ketahanan yang buruk terhadap partisi data Non-IID, sedangkan FedXGBllr masih dapat mempertahankan performanya pada kondisi tersebut.
 
 === Analisis Performa pada Dataset BAF
 
@@ -1935,9 +1906,9 @@ hasil AUPRC pada dataset BAF yang sama disajikan pada @tab-4-baf-auprc-bench
     [FT-Transformer + CAR], [0,1602], [terpusat],
     [FT-Transformer], [0,1607], [terpusat],
     table.cell(rowspan: 7)[Studi ini],
-    [BERT], [*0,1670*], [federated, Non-IID ($alpha$ = 0,5)],
+    [BERT], [*0,1663*], [federated, IID],
     [GBM], [0,1620], [federated, Non-IID ($alpha$ = 0,5)],
-    [FFD], [0,1581], [federated, IID],
+    [FFD], [0,1592], [federated, IID],
     [FedXGBllr], [0,1515], [federated, Non-IID ($alpha$ = 0,5)],
     [LR], [0,1440], [federated, IID],
     [SVM], [0,1194], [federated, Non-IID ($alpha$ = 0,5)],
@@ -1947,8 +1918,8 @@ hasil AUPRC pada dataset BAF yang sama disajikan pada @tab-4-baf-auprc-bench
 ) <tab-4-baf-auprc-bench>
 
 Nilai AUPRC pada dataset BAF terbaik penelitian ini dihasilkan oleh model BERT
-yaitu 0,169 pada kondisi terpusat dan 0,167 pada kondisi federated Non-IID
-maupun IID. Adapun pada dataset yang sama, #cite(<dong2026fcorr>, form: "prose")
+yaitu 0,169 pada kondisi terpusat dan 0,166 pada kondisi federated IID
+maupun Non-IID. Adapun pada dataset yang sama, #cite(<dong2026fcorr>, form: "prose")
 memperoleh nilai AUPRC 0,1607 dengan model FT-Transformer pada kondisi
 terpusat. Hal ini
 menunjukkan bahwa performa pada kondisi federated belum tentu lebih buruk daripada
@@ -2005,47 +1976,33 @@ Ringkasan kedua kolom tersebut disajikan pada @tab-4-iid-noniid.
     table.header([Dataset], [Model], [IID], [Non-IID],
       [$Delta$ Non-IID]),
     table.cell(rowspan: 6)[ULB],
-    [LR], [0,758], [0,757], [−0,2%],
+    [LR], [0,757], [0,757], [+0,1%],
     [SVM], [0,741], [0,743], [+0,2%],
     [GBM], [0,698], [0,726], [+4,0%],
-    [FFD], [0,802], [0,814], [+1,5%],
-    [BERT], [0,818], [0,779], [−4,7%],
-    [FedXGBllr], [0,712], [0,724], [+1,7%],
+    [FFD], [0,795], [0,816], [+2,5%],
+    [BERT], [0,809], [0,820], [+1,3%],
+    [FedXGBllr], [0,788], [0,783], [−0,6%],
     table.cell(rowspan: 6)[BAF],
     [LR], [0,144], [0,139], [−3,1%],
     [SVM], [0,085], [0,119], [+40,8%],
     [GBM], [0,137], [0,162], [+18,1%],
-    [FFD], [0,158], [0,157], [−0,8%],
-    [BERT], [0,167], [0,167], [+0,1%],
-    [FedXGBllr], [0,141], [0,151], [+7,5%],
+    [FFD], [0,159], [0,157], [−1,4%],
+    [BERT], [0,166], [0,166], [−0,4%],
+    [FedXGBllr], [0,148], [0,152], [+2,4%],
     table.cell(rowspan: 6)[PaySim],
     [LR], [0,612], [0,601], [−1,9%],
     [SVM], [0,311], [0,577], [+85,4%],
     [GBM], [0,995], [0,996], [+0,1%],
-    [FFD], [0,756], [0,647], [−14,4%],
-    [BERT], [0,858], [0,660], [−23,0%],
-    [FedXGBllr], [0,996], [0,996], [0,0%],
+    [FFD], [0,750], [0,647], [−13,7%],
+    [BERT], [0,884], [0,752], [−14,9%],
+    [FedXGBllr], [0,996], [0,995], [−0,1%],
   ),
   caption: [Perbandingan AUPRC test kondisi IID dan Non-IID tanpa SMOTE],
 ) <tab-4-iid-noniid>
 
-Pengaruh heterogenitas distribusi data terhadap performa AUPRC pada model
-parametrik LR dan SVM serta GBM sama terhadap ketiga dataset di mana performa AUPRC
-LR menurun pada kondisi Non-IID dan sebaliknya performa AUPRC SVM dan GBM meningkat
-pada kondisi Non-IID. Adapun model FedXGBllr mengalami peningkatan performa AUPRC
-dalam kondisi Non-IID pada dataset ULB dan BAF serta tidak mengalami perubahan pada
-dataset PaySim. Adapun model berbasis deep learning cenderung mengalami penurunan
-performa AUPRC dalam kondisi Non-IID kecuali FFD pada dataset ULB dan BERT pada
-dataset BAF.
+Arah pengaruh heterogenitas distribusi data berbeda antar model dan dataset. SVM meningkat tajam pada kondisi Non-IID di BAF dan PaySim, yaitu sebesar 40,8% dan 85,4%, sedangkan GBM meningkat sebesar 4,0% pada ULB dan 18,1% pada BAF. Sebaliknya, LR menurun pada BAF dan PaySim sebesar 3,1% dan 1,9%. Pada ULB, perubahan LR, SVM, dan FedXGBllr tidak melebihi 0,6% sehingga tidak menunjukkan arah yang jelas. FedXGBllr relatif stabil pada ketiga dataset dengan perubahan terbesar berupa peningkatan 2,4% pada BAF. Adapun model deep learning menunjukkan arah yang mengikuti dataset. FFD dan BERT meningkat pada ULB sebesar 2,5% dan 1,3%, tetapi menurun pada BAF dan PaySim.
 
-Pengaruh paling signifikan terhadap performa AUPRC ditunjukkan pada dataset PaySim
-di mana peningkatan performa model SVM dari 0,311 dalam kondisi IID menjadi 0,577
-dalam kondisi Non-IID. Sebaliknya, penurunan performa model BERT dialami pada
-dataset PaySim dari 0,858 dalam kondisi IID menjadi 0,660 dalam kondisi Non-IID.
-Maka dari itu, pengaruh heterogenitas distribusi data bergantung pada variabel lain
-dan tidak hanya dirinya sendiri. Arah dari pengaruh heterogenitas distribusi data
-dipengaruhi oleh model dan agregasi yang digunakan serta pola distribusi data tiap
-client.
+Pengaruh paling signifikan terhadap performa AUPRC ditunjukkan pada dataset PaySim di mana peningkatan performa model SVM dari 0,311 dalam kondisi IID menjadi 0,577 dalam kondisi Non-IID. Sebaliknya, penurunan terbesar dialami BERT pada PaySim, yaitu dari 0,884 dalam kondisi IID menjadi 0,752 dalam kondisi Non-IID atau turun 14,9%, diikuti FFD pada dataset yang sama yang turun 13,7%. Maka dari itu, pengaruh heterogenitas distribusi data bergantung pada variabel lain dan tidak hanya dirinya sendiri. Arah dari pengaruh heterogenitas distribusi data dipengaruhi oleh model dan agregasi yang digunakan serta pola distribusi data tiap client.
 
 === Pengaruh Penanganan Class Imbalance dengan SMOTE
 
@@ -2068,19 +2025,19 @@ SMOTE pada kondisi IID untuk dataset ULB dan PaySim.
     table.header([Dataset], [Model], [IID tanpa SMOTE], [IID SMOTE],
       [$Delta$ SMOTE (IID)]),
     table.cell(rowspan: 6)[ULB],
-    [LR], [0,758], [0,768], [+1,3%],
+    [LR], [0,757], [0,767], [+1,3%],
     [SVM], [0,741], [0,734], [−1,0%],
     [GBM], [0,698], [0,811], [+16,3%],
-    [FFD], [0,802], [0,809], [+0,8%],
-    [BERT], [0,818], [0,823], [+0,6%],
-    [FedXGBllr], [0,712], [0,806], [+13,1%],
+    [FFD], [0,795], [0,804], [+1,1%],
+    [BERT], [0,809], [0,836], [+3,3%],
+    [FedXGBllr], [0,788], [0,816], [+3,6%],
     table.cell(rowspan: 6)[PaySim],
     [LR], [0,612], [0,656], [+7,1%],
     [SVM], [0,311], [0,632], [+103,2%],
     [GBM], [0,995], [0,996], [+0,1%],
-    [FFD], [0,756], [0,839], [+11,0%],
-    [BERT], [0,858], [0,916], [+6,8%],
-    [FedXGBllr], [0,996], [0,996], [+0,0%],
+    [FFD], [0,750], [0,833], [+11,1%],
+    [BERT], [0,884], [0,925], [+4,6%],
+    [FedXGBllr], [0,996], [0,996], [0,0%],
   ),
   caption: [Efek SMOTE terhadap AUPRC pada kondisi IID untuk dataset ULB dan PaySim],
 ) <tab-4-iid-smote>
@@ -2101,23 +2058,23 @@ kondisi Non-IID untuk dataset BAF dikelompokkan menurut paradigma agregasi.
     table.header([Paradigma agregasi], [Model], [Tanpa SMOTE],
       [SMOTE], [$Delta$]),
     [Best-model selection], [GBM], [0,162], [0,162], [0,0%],
-    [Tree ensemble aggregation], [FedXGBllr], [0,151], [0,137], [−9,3%],
+    [Tree ensemble aggregation], [FedXGBllr], [0,152], [0,140], [−7,3%],
     table.cell(rowspan: 2)[FedAvg],
     [LR], [0,139], [0,097], [−30,5%],
     [SVM], [0,119], [0,081], [−31,9%],
     table.cell(rowspan: 2)[Accuracy-weighted FedAvg],
-    [FFD], [0,157], [0,045], [−71,0%],
-    [BERT], [0,167], [0,045], [−73,2%],
+    [FFD], [0,157], [0,046], [−70,9%],
+    [BERT], [0,166], [0,049], [−70,7%],
   ),
   caption: [Efek SMOTE terhadap AUPRC pada kondisi Non-IID untuk dataset BAF],
 ) <tab-4-baf-smote>
 
 Model GBM dengan agregasi best-model selection tidak mengalami penurunan performa
-setelah SMOTE. Adapun agregasi tree ensemble mengalami penurunan 9,3% yang
+setelah SMOTE. Adapun agregasi tree ensemble mengalami penurunan 7,3% yang
 merupakan penurunan terkecil di antara agregasi lainnya. Model-model parametrik LR
 dan SVM dengan agregasi FedAvg masing-masing mengalami penurunan 30,5% dan 31,9%.
 Adapun model deep learning FFD dan BERT dengan agregasi accuracy-weighted FedAvg
-mengalami penurunan paling signifikan yaitu 71,0% dan 73,2%. Urutan efek negatif
+mengalami penurunan paling signifikan yaitu 70,9% dan 70,7%. Urutan efek negatif
 SMOTE terhadap kelompok agregasi ini sama apabila diukur dengan metrik
 Recall\@5%FPR sebagaimana pada @tab-4-baf-smote-rfpr. Hal ini menunjukkan bahwa
 efek SMOTE juga bergantung pada agregasi model Federated Learning.
@@ -2129,13 +2086,13 @@ efek SMOTE juga bergantung pada agregasi model Federated Learning.
     table.header([Paradigma agregasi], [Model], [Tanpa SMOTE],
       [SMOTE], [$Delta$]),
     [Best-model selection], [GBM], [0,560], [0,560], [0,0%],
-    [Tree ensemble aggregation], [FedXGBllr], [0,537], [0,506], [−5,7%],
+    [Tree ensemble aggregation], [FedXGBllr], [0,533], [0,515], [−3,3%],
     table.cell(rowspan: 2)[FedAvg],
     [LR], [0,521], [0,430], [−17,3%],
     [SVM], [0,477], [0,389], [−18,5%],
     table.cell(rowspan: 2)[Accuracy-weighted FedAvg],
-    [FFD], [0,550], [0,253], [−53,9%],
-    [BERT], [0,574], [0,271], [−52,8%],
+    [FFD], [0,548], [0,256], [−53,2%],
+    [BERT], [0,569], [0,302], [−47,0%],
   ),
   caption: [Efek SMOTE terhadap Recall\@5%FPR pada kondisi Non-IID untuk dataset BAF],
 ) <tab-4-baf-smote-rfpr>
@@ -2192,14 +2149,7 @@ peringkat tanpa bobot dan berbobot antar client untuk setiap model.
   caption: [Korelasi peringkat berbobot antar client],
 ) <fig-4-rq3-weighted>
 
-Model LR dan SVM memperoleh median korelasi sebesar 0,9845 dan 0,9895, diikuti
-GBM sebesar 0,9774. Adapun FFD, BERT, dan FedXGBllr memperoleh median sebesar
-0,9634, 0,9517, dan 0,9576. Nilai tersebut menunjukkan bahwa secara umum urutan
-kepentingan fitur masih memiliki kesamaan yang tinggi antar client. Namun, median
-yang tinggi belum menggambarkan seluruh kondisi sebagaimana terlihat pada
-FedXGBllr yang memiliki rentang dari 0,6650 hingga 0,9859. Maka dari itu,
-karakteristik interpretabilitas perlu dilihat bersama dengan variasinya antar
-dataset dan kondisi partisi.
+Model LR dan SVM memperoleh median korelasi sebesar 0,9845 dan 0,9895, diikuti GBM sebesar 0,9774. Adapun FFD, BERT, dan FedXGBllr memperoleh median sebesar 0,9665, 0,9588, dan 0,9704. Nilai tersebut menunjukkan bahwa secara umum urutan kepentingan fitur masih memiliki kesamaan yang tinggi antar client. Namun, median yang tinggi belum menggambarkan seluruh kondisi sebagaimana terlihat pada BERT yang memiliki rentang dari 0,7357 hingga 0,9950. Maka dari itu, karakteristik interpretabilitas perlu dilihat bersama dengan variasinya antar dataset dan kondisi partisi.
 
 Kesamaan lima fitur terpenting menunjukkan pola yang searah pada kelompok LR,
 SVM, dan GBM. Rata-rata indeks Kuncheva mencapai 0,9433 pada SVM, 0,9112 pada LR,
@@ -2247,18 +2197,9 @@ penjelasan yang sama pada seluruh client.
 
 === Pengaruh Heterogenitas Distribusi Data dan SMOTE terhadap Interpretasi
 
-Pengaruh heterogenitas distribusi data menunjukkan penurunan rata-rata korelasi
-peringkat berbobot sebesar 0,033 dari kondisi IID ke Non-IID di mana penurunan
-terjadi pada 20 dari 30 pasangan, dengan nilai p sebesar 0,0078 berdasarkan uji
-Wilcoxon berpasangan satu sisi. Hasil ini
-menunjukkan kecenderungan penurunan kesamaan interpretasi meskipun arah perubahan
-pada setiap konfigurasi tidak selalu sama.
+Pengaruh heterogenitas distribusi data menunjukkan penurunan rata-rata korelasi peringkat berbobot sebesar 0,023 dari kondisi IID ke Non-IID. Penurunan terjadi pada 22 dari 30 pasangan, dengan nilai p sebesar 0,0017 berdasarkan uji Wilcoxon berpasangan satu sisi. Hasil ini menunjukkan kecenderungan penurunan kesamaan interpretasi meskipun arah perubahan pada setiap konfigurasi tidak selalu sama.
 
-Pengaruh tersebut paling konsisten ditemukan pada PaySim, di mana 11 dari 12
-pasangan menunjukkan korelasi yang lebih rendah pada kondisi Non-IID dengan
-rata-rata penurunan sebesar 0,084. Sebaliknya, pada ULB dan BAF penurunan hanya
-terjadi pada setengah dari pasangan. Besar perubahan pada setiap model dan
-kondisi disajikan pada @tab-4-rq3-noniid dan @tab-4-rq3-noniid-smote.
+Pengaruh tersebut paling konsisten ditemukan pada PaySim, di mana 11 dari 12 pasangan menunjukkan korelasi yang lebih rendah pada kondisi Non-IID dengan rata-rata penurunan sebesar 0,053. Pada BAF, penurunan terjadi pada lima dari enam pasangan, sedangkan pada ULB hanya pada setengah dari pasangan. Besar perubahan pada setiap model dan kondisi disajikan pada @tab-4-rq3-noniid dan @tab-4-rq3-noniid-smote.
 
 #figure(
   kind: table,
@@ -2269,23 +2210,23 @@ kondisi disajikan pada @tab-4-rq3-noniid dan @tab-4-rq3-noniid-smote.
     [LR], [0,989], [0,985], [−0,004],
     [SVM], [0,898], [0,990], [+0,092],
     [GBM], [0,991], [0,977], [−0,014],
-    [FFD], [0,963], [0,963], [0,000],
-    [BERT], [0,944], [0,868], [−0,076],
-    [FedXGBllr], [0,965], [0,972], [+0,007],
+    [FFD], [0,968], [0,961], [−0,007],
+    [BERT], [0,940], [0,886], [−0,054],
+    [FedXGBllr], [0,977], [0,955], [−0,022],
     table.cell(rowspan: 6)[ULB],
     [LR], [0,997], [0,997], [0,000],
     [SVM], [0,999], [0,993], [−0,006],
     [GBM], [0,801], [0,825], [+0,024],
-    [FFD], [0,983], [0,988], [+0,005],
-    [BERT], [0,995], [0,980], [−0,015],
-    [FedXGBllr], [0,952], [0,982], [+0,030],
+    [FFD], [0,994], [0,991], [−0,003],
+    [BERT], [0,982], [0,983], [+0,001],
+    [FedXGBllr], [0,975], [0,970], [−0,005],
     table.cell(rowspan: 6)[PaySim],
     [LR], [0,970], [0,906], [−0,064],
     [SVM], [0,950], [0,943], [−0,007],
     [GBM], [0,979], [0,898], [−0,081],
-    [FFD], [0,973], [0,798], [−0,175],
-    [BERT], [0,983], [0,941], [−0,042],
-    [FedXGBllr], [0,986], [0,822], [−0,164],
+    [FFD], [0,967], [0,886], [−0,081],
+    [BERT], [0,995], [0,963], [−0,032],
+    [FedXGBllr], [0,948], [0,880], [−0,068],
   ),
   caption: [Korelasi peringkat berbobot antar client pada kondisi IID dan
   Non-IID tanpa SMOTE],
@@ -2297,36 +2238,25 @@ kondisi disajikan pada @tab-4-rq3-noniid dan @tab-4-rq3-noniid-smote.
     columns: (auto, auto, auto, auto, auto),
     table.header([Dataset], [Model], [IID], [Non-IID], [$Delta$]),
     table.cell(rowspan: 6)[ULB],
-    [LR], [0,997], [0,996], [−0,001],
+    [LR], [0,997], [0,993], [−0,004],
     [SVM], [0,999], [0,999], [0,000],
     [GBM], [0,972], [0,987], [+0,015],
-    [FFD], [0,992], [0,985], [−0,007],
-    [BERT], [0,958], [0,948], [−0,010],
-    [FedXGBllr], [0,958], [0,942], [−0,016],
+    [FFD], [0,995], [0,989], [−0,006],
+    [BERT], [0,959], [0,880], [−0,079],
+    [FedXGBllr], [0,970], [0,976], [+0,006],
     table.cell(rowspan: 6)[PaySim],
     [LR], [0,925], [0,947], [+0,022],
     [SVM], [0,991], [0,901], [−0,090],
     [GBM], [0,996], [0,943], [−0,053],
-    [FFD], [0,931], [0,886], [−0,045],
-    [BERT], [0,972], [0,952], [−0,020],
-    [FedXGBllr], [0,948], [0,665], [−0,283],
+    [FFD], [0,932], [0,883], [−0,049],
+    [BERT], [0,977], [0,935], [−0,042],
+    [FedXGBllr], [0,980], [0,891], [−0,089],
   ),
   caption: [Korelasi peringkat berbobot antar client pada kondisi IID dan
   Non-IID dengan SMOTE],
 ) <tab-4-rq3-noniid-smote>
 
-Penurunan terbesar terjadi pada FedXGBllr di PaySim dengan SMOTE, yaitu dari
-0,948 pada kondisi IID menjadi 0,665 pada kondisi Non-IID. Tanpa SMOTE, nilainya
-juga menurun dari 0,986 menjadi 0,822. Adapun FFD di PaySim tanpa SMOTE mengalami
-penurunan dari 0,973 menjadi 0,798, sedangkan BERT menurun pada seluruh lima
-pasangan meskipun dengan besaran yang lebih kecil. Pada model dengan explainer
-deterministik, penurunan cenderung lebih kecil. Rata-rata penurunan pada LR, SVM,
-dan GBM sebesar 0,011 dengan penurunan pada 9 dari 15 pasangan, dibandingkan
-0,054 dengan penurunan pada 11 dari 15 pasangan pada FFD, BERT, dan FedXGBllr.
-Kenaikan terbesar justru terjadi pada SVM di BAF tanpa SMOTE, yaitu dari 0,898
-menjadi 0,990. Hasil ini menunjukkan bahwa sensitivitas interpretasi terhadap
-heterogenitas data berbeda antar model, termasuk di antara model yang
-menggunakan metode SHAP yang sama.
+Penurunan terbesar berada pada kisaran 0,08–0,09 dan tersebar pada beberapa model. SVM dan FedXGBllr di PaySim dengan SMOTE menurun sebesar 0,090 dan 0,089, sedangkan FFD dan GBM di PaySim tanpa SMOTE masing-masing menurun sebesar 0,081. BERT menurun pada empat dari lima pasangan, dengan penurunan terbesar sebesar 0,079 di ULB dengan SMOTE. Secara rata-rata, penurunan pada model dengan explainer deterministik lebih kecil. Rata-rata penurunan pada LR, SVM, dan GBM sebesar 0,011 dengan penurunan pada 9 dari 15 pasangan, dibandingkan 0,035 dengan penurunan pada 13 dari 15 pasangan pada FFD, BERT, dan FedXGBllr. Kenaikan terbesar justru terjadi pada SVM di BAF tanpa SMOTE, yaitu dari 0,898 menjadi 0,990. Hasil ini menunjukkan bahwa sensitivitas interpretasi terhadap heterogenitas data berbeda antar model, termasuk di antara model yang menggunakan metode SHAP yang sama.
 
 Perubahan tersebut tidak selalu searah dengan perubahan performa deteksi. Pada
 PaySim tanpa SMOTE, AUPRC FedXGBllr tetap sekitar 0,996 pada kondisi IID maupun
@@ -2337,27 +2267,9 @@ sampel yang dijelaskan sama bagi seluruh client, penurunan konsistensi ini
 menunjukkan bahwa penjelasan terhadap model yang sama menjadi lebih berbeda antar
 client ketika background lokal berasal dari partisi Non-IID.
 
-Pengaruh Non-IID juga terlihat pada kesamaan lima fitur terpenting. Indeks
-Kuncheva menurun dari kondisi IID ke Non-IID pada 17 dari 30 pasangan, meningkat
-pada 8 pasangan, dan tidak berubah pada 5 pasangan, dengan rata-rata penurunan
-sebesar 0,052. Sebagaimana pada korelasi peringkat berbobot, penurunan paling
-konsisten terjadi pada PaySim, yaitu pada 9 dari 12 pasangan dengan rata-rata
-penurunan sebesar 0,122. Penurunan terbesar terjadi pada FedXGBllr di PaySim tanpa SMOTE, yaitu dari
-1,000 menjadi 0,643, diikuti GBM pada kondisi yang sama dari 1,000 menjadi
-0,773. Pada GBM di ULB tanpa SMOTE, nilainya juga menurun dari 0,688 menjadi
-0,544. Sebaliknya, FFD dan SVM di ULB tanpa SMOTE meningkat masing-masing dari
-0,664 dan 0,856 menjadi 1,000, sedangkan LR di ULB tetap memiliki indeks
-Kuncheva 1,000 pada kedua kondisi.
+Pengaruh Non-IID juga terlihat pada kesamaan lima fitur terpenting. Indeks Kuncheva menurun dari kondisi IID ke Non-IID pada 19 dari 30 pasangan, meningkat pada 4 pasangan, dan tidak berubah pada 7 pasangan, dengan rata-rata penurunan sebesar 0,085. Sebagaimana pada korelasi peringkat berbobot, penurunan paling konsisten terjadi pada PaySim, yaitu pada 9 dari 12 pasangan dengan rata-rata penurunan sebesar 0,101. Penurunan terbesar terjadi pada FedXGBllr di BAF tanpa SMOTE, yaitu dari 1,000 menjadi 0,648, diikuti BERT di ULB dengan SMOTE dari 0,904 menjadi 0,568. Pada GBM di ULB tanpa SMOTE, nilainya juga menurun dari 0,688 menjadi 0,544. Sebaliknya, SVM di ULB tanpa SMOTE meningkat dari 0,856 menjadi 1,000, sedangkan LR di ULB tetap memiliki indeks Kuncheva 1,000 pada kedua kondisi.
 
-Berbeda dengan korelasi peringkat berbobot, rata-rata penurunan indeks Kuncheva
-pada FFD, BERT, dan FedXGBllr sebesar 0,058 tidak jauh berbeda dari LR, SVM, dan
-GBM sebesar 0,047. Perbedaan yang lebih besar justru terlihat antar model, di
-mana FedXGBllr mengalami rata-rata penurunan terbesar sebesar 0,162, sedangkan
-FFD mengalami rata-rata kenaikan sebesar 0,042. Maka dari itu, heterogenitas
-tidak selalu mengubah himpunan lima fitur terpenting dan pengaruhnya tetap
-bergantung pada model serta dataset. Indeks Kuncheva pada setiap model dan
-kondisi disajikan pada @tab-4-rq3-kuncheva-noniid dan
-@tab-4-rq3-kuncheva-noniid-smote.
+Sejalan dengan korelasi peringkat berbobot, rata-rata penurunan indeks Kuncheva pada FFD, BERT, dan FedXGBllr sebesar 0,123 jauh lebih besar daripada LR, SVM, dan GBM sebesar 0,047. Penurunan terbesar dialami BERT dengan rata-rata 0,187, diikuti FedXGBllr sebesar 0,103 dan FFD sebesar 0,080. Meskipun demikian, heterogenitas tidak selalu mengubah himpunan lima fitur terpenting karena 7 dari 30 pasangan tidak berubah dan 4 pasangan justru meningkat. Indeks Kuncheva pada setiap model dan kondisi disajikan pada @tab-4-rq3-kuncheva-noniid dan @tab-4-rq3-kuncheva-noniid-smote.
 
 #figure(
   kind: table,
@@ -2368,23 +2280,23 @@ kondisi disajikan pada @tab-4-rq3-kuncheva-noniid dan
     [LR], [1,000], [0,868], [−0,132],
     [SVM], [0,912], [0,868], [−0,044],
     [GBM], [0,868], [0,824], [−0,044],
-    [FFD], [0,824], [0,912], [+0,088],
-    [BERT], [0,714], [0,626], [−0,088],
-    [FedXGBllr], [0,780], [0,824], [+0,044],
+    [FFD], [0,824], [0,824], [0,000],
+    [BERT], [0,648], [0,582], [−0,066],
+    [FedXGBllr], [1,000], [0,648], [−0,352],
     table.cell(rowspan: 6)[ULB],
     [LR], [1,000], [1,000], [0,000],
     [SVM], [0,856], [1,000], [+0,144],
     [GBM], [0,688], [0,544], [−0,144],
-    [FFD], [0,664], [1,000], [+0,336],
-    [BERT], [1,000], [0,880], [−0,120],
-    [FedXGBllr], [1,000], [0,856], [−0,144],
+    [FFD], [1,000], [0,856], [−0,144],
+    [BERT], [1,000], [0,808], [−0,192],
+    [FedXGBllr], [1,000], [1,000], [0,000],
     table.cell(rowspan: 6)[PaySim],
     [LR], [0,740], [0,773], [+0,033],
     [SVM], [1,000], [0,870], [−0,130],
     [GBM], [1,000], [0,773], [−0,227],
-    [FFD], [1,000], [0,870], [−0,130],
-    [BERT], [1,000], [0,870], [−0,130],
-    [FedXGBllr], [1,000], [0,643], [−0,357],
+    [FFD], [1,000], [0,773], [−0,227],
+    [BERT], [1,000], [0,789], [−0,211],
+    [FedXGBllr], [0,805], [0,675], [−0,130],
   ),
   caption: [Indeks Kuncheva antar client pada kondisi IID dan Non-IID
   tanpa SMOTE],
@@ -2399,16 +2311,16 @@ kondisi disajikan pada @tab-4-rq3-kuncheva-noniid dan
     [LR], [1,000], [1,000], [0,000],
     [SVM], [1,000], [1,000], [0,000],
     [GBM], [0,832], [0,904], [+0,072],
-    [FFD], [0,832], [0,880], [+0,048],
-    [BERT], [0,736], [0,808], [+0,072],
-    [FedXGBllr], [0,904], [0,712], [−0,192],
+    [FFD], [1,000], [0,904], [−0,096],
+    [BERT], [0,904], [0,568], [−0,336],
+    [FedXGBllr], [0,760], [0,760], [0,000],
     table.cell(rowspan: 6)[PaySim],
     [LR], [0,870], [0,773], [−0,097],
     [SVM], [1,000], [0,870], [−0,130],
     [GBM], [0,870], [0,870], [0,000],
-    [FFD], [0,805], [0,675], [−0,130],
-    [BERT], [1,000], [1,000], [0,000],
-    [FedXGBllr], [0,805], [0,643], [−0,162],
+    [FFD], [0,805], [0,870], [+0,065],
+    [BERT], [1,000], [0,870], [−0,130],
+    [FedXGBllr], [0,805], [0,773], [−0,032],
   ),
   caption: [Indeks Kuncheva antar client pada kondisi IID dan Non-IID
   dengan SMOTE],
@@ -2449,12 +2361,7 @@ menempatkan indikator ketidaktersediaan riwayat alamat pada peringkat pertama.
 Hasil ini menunjukkan bahwa SMOTE dapat meningkatkan kesamaan interpretasi dengan
 membentuk kesepakatan terhadap kelompok fitur yang berbeda.
 
-Namun, pengaruh positif terhadap konsistensi tidak ditemukan pada seluruh model.
-Pada PaySim kondisi Non-IID, korelasi FFD meningkat dari 0,798 menjadi 0,886
-setelah SMOTE dan BERT meningkat dari 0,941 menjadi 0,952. Sebaliknya, FedXGBllr
-menurun dari 0,822 menjadi 0,665. Dengan demikian, pengaruh SMOTE terhadap
-interpretasi bergantung pada interaksinya dengan model dan distribusi data
-sebagaimana pengaruhnya terhadap performa prediksi.
+Namun, pengaruh positif terhadap konsistensi tidak ditemukan pada seluruh model. Pada PaySim kondisi Non-IID, korelasi LR dan GBM meningkat setelah SMOTE, yaitu dari 0,906 menjadi 0,947 dan dari 0,898 menjadi 0,943. Sebaliknya, korelasi SVM dan BERT menurun dari 0,943 menjadi 0,901 dan dari 0,963 menjadi 0,935, sedangkan FFD dan FedXGBllr berubah kurang dari 0,02. Dengan demikian, pengaruh SMOTE terhadap interpretasi bergantung pada interaksinya dengan model dan distribusi data sebagaimana pengaruhnya terhadap performa prediksi.
 
 Peningkatan konsistensi juga belum tentu menunjukkan peningkatan kualitas
 deteksi. Pada LR di BAF kondisi Non-IID, indeks Kuncheva meningkat dari 0,868
@@ -2480,9 +2387,9 @@ client yang sama digunakan untuk mengukur besarnya variasi pengukuran tersebut.
     table.header([Model], [Median kesepakatan dua seed dalam client],
       [Median kesepakatan antar client],
       [Konfigurasi dengan perbedaan terdeteksi]),
-    [FFD], [0,9997], [0,9634], [11 dari 11],
-    [BERT], [0,9993], [0,9517], [10 dari 11],
-    [FedXGBllr], [0,9988], [0,9576], [8 dari 11],
+    [FFD], [0,9996], [0,9665], [11 dari 11],
+    [BERT], [0,9995], [0,9588], [11 dari 11],
+    [FedXGBllr], [0,9974], [0,9704], [8 dari 11],
   ),
   caption: [Kesepakatan pengulangan dan kesepakatan antar client pada KernelSHAP
   tersampel],
@@ -2492,11 +2399,11 @@ Kesepakatan dua pengulangan dalam client mendekati 1 pada ketiga model sedangkan
 kesepakatan antar client lebih rendah. Hasil ini menunjukkan bahwa pengulangan
 pada masukan yang sama menghasilkan peringkat yang lebih serupa dibandingkan
 pengukuran menggunakan background client yang berbeda. Berdasarkan prosedur
-pengujian dan koreksi pengujian berganda yang digunakan, 29 dari 33 konfigurasi
+pengujian dan koreksi pengujian berganda yang digunakan, 30 dari 33 konfigurasi
 menghasilkan indikasi perbedaan antar client.
 
 Kesamaan peringkat yang tinggi dengan demikian masih dapat disertai perbedaan
-yang terdeteksi secara statistik. Sebaliknya, empat konfigurasi yang tidak
+yang terdeteksi secara statistik. Sebaliknya, tiga konfigurasi yang tidak
 menunjukkan perbedaan signifikan belum memberikan bukti yang cukup untuk
 membedakan variasi antar client dari variasi estimator. Hasil tersebut tidak
 langsung berarti bahwa interpretasinya identik atau stabil.
@@ -2524,30 +2431,17 @@ interpretasi lintas pengulangan pelatihan.
 Berdasarkan hasil pengujian dan analisis yang telah dilakukan, diperoleh
 kesimpulan sebagai berikut:
 
-+ Perbandingan performa menunjukkan bahwa FedXGBllr belum menghasilkan
-  keunggulan yang berlaku pada seluruh dataset dan kondisi pengujian. Pada
-  PaySim, FedXGBllr memperoleh AUPRC sekitar 0,996 yang relatif bertahan pada
-  kondisi IID maupun Non-IID dan sebanding dengan GBM. Apabila dibandingkan
-  berdasarkan capaian AUPRC terbaik setiap model dalam kondisi federated,
-  FedXGBllr melampaui LR dan SVM pada ketiga dataset. Namun, pada ULB dan BAF,
-  capaian terbaik FedXGBllr masih berada di bawah GBM, FFD, dan BERT. Pada BAF,
-  AUPRC terbaik FedXGBllr sebesar 0,1515 dibandingkan GBM sebesar 0,1620, FFD
-  sebesar 0,1581, dan BERT sebesar 0,1670. Dengan demikian, FedXGBllr
-  menunjukkan kemampuan deteksi yang kompetitif dan ketahanan pada sejumlah
-  kondisi heterogen, sedangkan model deep learning dapat memberikan performa
-  lebih tinggi pada kondisi tertentu. Pemilihan model perlu mempertimbangkan
-  karakteristik dataset dan kondisi distribusi data karena tidak terdapat satu
-  model yang selalu memberikan performa terbaik.
++ Perbandingan performa menunjukkan bahwa FedXGBllr belum menghasilkan keunggulan yang berlaku pada seluruh dataset dan kondisi pengujian. Pada PaySim, FedXGBllr memperoleh AUPRC sekitar 0,996 yang relatif bertahan pada kondisi IID maupun Non-IID dan sebanding dengan GBM. Apabila dibandingkan berdasarkan capaian AUPRC terbaik setiap model dalam kondisi federated, FedXGBllr melampaui LR dan SVM pada ketiga dataset. Namun, pada BAF, AUPRC terbaik FedXGBllr sebesar 0,1515 masih berada di bawah GBM sebesar 0,1620, FFD sebesar 0,1592, dan BERT sebesar 0,1663. Pada ULB, FedXGBllr berada di bawah GBM dan BERT, sedangkan dengan FFD hampir setara, yaitu 0,816 dan 0,819. Dengan demikian, FedXGBllr menunjukkan kemampuan deteksi yang kompetitif dan ketahanan pada sejumlah kondisi heterogen, sedangkan model deep learning dapat memberikan performa lebih tinggi pada kondisi tertentu. Pemilihan model perlu mempertimbangkan karakteristik dataset dan kondisi distribusi data karena tidak terdapat satu model yang selalu memberikan performa terbaik.
 + Heterogenitas distribusi data dan penanganan class imbalance dengan SMOTE
   memberikan pengaruh yang bergantung pada interaksi antara model, distribusi
   data setiap client, dan aturan agregasi. Kondisi Non-IID tidak selalu
   menurunkan performa. Pada PaySim tanpa SMOTE, AUPRC SVM meningkat dari 0,311
-  menjadi 0,577, sedangkan BERT menurun dari 0,858 menjadi 0,660. Penerapan
+  menjadi 0,577, sedangkan BERT menurun dari 0,884 menjadi 0,752. Penerapan
   SMOTE pada kondisi IID umumnya meningkatkan atau mempertahankan performa pada
   ULB dan PaySim, tetapi manfaat tersebut tidak berlaku pada seluruh kondisi
   Non-IID. Pada BAF kondisi Non-IID, SMOTE menurunkan AUPRC FFD dan BERT
-  masing-masing sebesar 71,0% dan 73,2%, sedangkan FedXGBllr mengalami
-  penurunan sebesar 9,3% dan GBM relatif tidak berubah. Hasil tersebut
+  masing-masing sebesar 70,9% dan 70,7%, sedangkan FedXGBllr mengalami
+  penurunan sebesar 7,3% dan GBM relatif tidak berubah. Hasil tersebut
   menunjukkan bahwa penambahan sampel sintetis belum menjamin peningkatan
   kemampuan deteksi. Ketersediaan sampel minoritas asli, distribusinya pada
   setiap client, serta pembobotan kontribusi client dalam agregasi perlu
@@ -2557,13 +2451,13 @@ kesimpulan sebagai berikut:
   antar client yang lebih tinggi, dengan median korelasi peringkat berbobot
   masing-masing sebesar 0,9845 dan 0,9895, meskipun keunggulan tersebut tidak
   berlaku pada seluruh dataset maupun ukuran kesamaan fitur. Korelasi
-  peringkat berbobot antar client menurun dari IID ke Non-IID pada 20 dari 30
-  pasangan yang dibandingkan, dengan rata-rata penurunan sebesar 0,033 dan
-  nilai p sebesar 0,0078. Penurunan tersebut terutama terjadi pada PaySim,
+  peringkat berbobot antar client menurun dari IID ke Non-IID pada 22 dari 30
+  pasangan yang dibandingkan, dengan rata-rata penurunan sebesar 0,023 dan
+  nilai p sebesar 0,0017. Penurunan tersebut terutama terjadi pada PaySim,
   yaitu pada 11 dari 12 pasangan, dan lebih besar pada FFD, BERT, dan FedXGBllr
-  dengan rata-rata 0,054 dibandingkan LR, SVM, dan GBM dengan rata-rata 0,011.
-  Pada PaySim tanpa SMOTE, korelasi FedXGBllr menurun dari 0,986 menjadi
-  0,822 meskipun AUPRC tetap sekitar 0,996. Selain itu, SMOTE dapat
+  dengan rata-rata 0,035 dibandingkan LR, SVM, dan GBM dengan rata-rata 0,011.
+  Pada PaySim tanpa SMOTE, korelasi FedXGBllr menurun dari 0,948 menjadi
+  0,880 meskipun AUPRC tetap sekitar 0,996. Selain itu, SMOTE dapat
   meningkatkan kesamaan fitur terpenting tanpa memperbaiki kemampuan deteksi,
   sebagaimana pada LR di BAF kondisi Non-IID yang mengalami peningkatan indeks
   Kuncheva dari 0,868 menjadi 1,000 disertai penurunan AUPRC dari sekitar 0,139

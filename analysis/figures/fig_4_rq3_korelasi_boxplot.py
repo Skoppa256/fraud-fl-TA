@@ -9,7 +9,8 @@ bobot antar client pada pengukuran utama».
 Writes buku/resources/fig-4-rq3-spearman-boxplot.png and
 buku/resources/fig-4-rq3-weighted-boxplot.png.
 
-Source: results/shap_v2/shap_summary_v2.csv (frozen), read only. The cells are
+Source: results/seeds/seed42/shap_v2/shap_summary_v2.csv (the seed-42 re-run
+BAB 4 reports; C.BAB4_SHAP_SUMMARY), read only. The cells are
 the main measurement of §4.3: local background, the explainer of record per
 model (LinearSHAP, TreeSHAP, sampled KernelSHAP), federated conditions only
 (terpusat has one model and no clients to compare). That is 11 cells per model
@@ -20,13 +21,13 @@ Layout: one figure per column, `spearman` (tanpa bobot) and
 as points. There is no inset, and each figure has its own Y scale (the
 figures are not meant to be compared by eye): it starts at that series' lowest
 cell floored to 0,05 and runs to 1,00, so every cell is drawn and the boxes
-above 0,90 keep as much height as possible. For the current data that is 0,75
-tanpa bobot and 0,65 berbobot (FedXGBllr PaySim SMOTE Non-IID, 0,665).
+above 0,90 keep as much height as possible.
 
 The figures print no numbers, so the prose next to them is the only place the
 exact values survive. The paragraph after <fig-4-rq3-weighted> in content.typ
 (read only) must therefore quote exactly what this data gives: every weighted
-median and FedXGBllr's weighted range. A mismatch stops the build.
+median and the weighted range of the model whose range is widest (found from
+the data, not named here). A mismatch stops the build.
 """
 
 from __future__ import annotations
@@ -85,7 +86,7 @@ def main() -> None:
     C.apply_style()
     import matplotlib.pyplot as plt
 
-    df = C.read_csv(C.SHAP_SUMMARY, ["dataset", "model", "condition", "arm",
+    df = C.read_csv(C.BAB4_SHAP_SUMMARY, ["dataset", "model", "condition", "arm",
                                      "bg", "explainer", "spearman",
                                      "weighted_between"])
     main_ = df[(df["bg"] == "local") & df["explainer"].isin(MAIN_EXPLAINERS)
@@ -95,30 +96,34 @@ def main() -> None:
     for col, _t, _k in SERIES:
         num = pd.to_numeric(main_[col], errors="coerce")
         if num.isna().any():
-            C.fail(f"non-numeric {col} in federated cells of {C.SHAP_SUMMARY}: "
+            C.fail(f"non-numeric {col} in federated cells of {C.BAB4_SHAP_SUMMARY}: "
                    f"{sorted(set(main_.loc[num.isna(), col]))}")
         main_[col] = num
     unknown = set(main_["model"]) - set(C.MODEL_ORDER)
     if unknown:
-        C.fail(f"unknown model code(s) {sorted(unknown)} in {C.SHAP_SUMMARY}")
+        C.fail(f"unknown model code(s) {sorted(unknown)} in {C.BAB4_SHAP_SUMMARY}")
     models = list(C.MODEL_ORDER)
     for m in models:
         n = int((main_["model"] == m).sum())
         if n != CELLS_PER_MODEL:
-            C.fail(f"{m}: {n} main federated cells in {C.SHAP_SUMMARY}, "
+            C.fail(f"{m}: {n} main federated cells in {C.BAB4_SHAP_SUMMARY}, "
                    f"expected {CELLS_PER_MODEL}")
 
     # --- the prose must quote what the data gives ------------------------- #
     stats = {m: {c: main_.loc[main_["model"] == m, c].to_numpy(float)
                  for c, _t, _k in SERIES} for m in models}
     expected = [f4(np.median(stats[m]["weighted_between"])) for m in models]
-    fx = stats["fedxgbllr"]["weighted_between"]
-    expected += [f4(fx.min()), f4(fx.max())]
+    spread = {m: np.ptp(stats[m]["weighted_between"]) for m in models}
+    widest = max(models, key=lambda m: spread[m])
+    if sum(np.isclose(spread[m], spread[widest]) for m in models) > 1:
+        C.fail(f"two models tie for the widest weighted range in {C.BAB4_SHAP_SUMMARY}")
+    wv = stats[widest]["weighted_between"]
+    expected += [f4(wv.min()), f4(wv.max())]
     prose = prose_after_figure()
     missing = [v for v in expected if v not in prose]
     if missing:
         C.fail(f"the paragraph after {FIG_LABEL} does not quote {missing}, which "
-               f"the data in {C.SHAP_SUMMARY} gives; fix the prose or the data.")
+               f"the data in {C.BAB4_SHAP_SUMMARY} gives; fix the prose or the data.")
 
     pos = np.arange(1, len(models) + 1)
     rng = np.random.default_rng(C.SEED)  # fixed jitter: rebuilds are byte-identical
