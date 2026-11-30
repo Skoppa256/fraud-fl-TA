@@ -82,8 +82,8 @@
 // --- Thesis Titles ---
 // Judul tugas akhir ditulis singkat, jelas, dan menggambarkan tema pokok
 #let title = (
-  id: "Evaluasi Performa dan Analisis Explainability pada Federated Learning Berbasis Tree (FedXGBllr) untuk Financial Fraud Detection",
-  en: "Performance and Explainability Evaluation of Tree-Based Federated Learning (FedXGBllr) for Financial Fraud Detection",
+  id: "Evaluasi Performa dan Konsistensi Explainability Model Federated Learning untuk Financial Fraud Detection pada Class Imbalance Ekstrem",
+  en: "Evaluation of Performance and Explainability Consistency of Federated Learning Models for Financial Fraud Detection under Extreme Class Imbalance",
 )
 
 // --- Resource Paths (relative to src/) ---

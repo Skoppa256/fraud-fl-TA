@@ -127,3 +127,7 @@ buku/Proposal TA v2.1.pdf
 # not source. Tracking it blocked `git pull` on a dirty working tree.
 models/fedxgbllr/results.csv
 models/fedxgbllr/results_centralized.csv
+
+# Prose drafts written outside the repo before they are integrated into
+# content.typ — working material, not source.
+buku/_drafts/

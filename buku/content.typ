@@ -1262,11 +1262,7 @@ dan `device_os`) dan selebihnya merupakan fitur numerik.
 
 == Perancangan Sistem
 
-Sistem yang dirancang dalam penelitian ini terdiri dari lima lapisan logis yang
-saling terkait, yaitu lapisan data dan preprocessing, lapisan partisi client,
-lapisan penanganan class imbalance, lapisan pelatihan model dengan masing-masing
-paradigma agregasi FL, dan lapisan evaluasi yang mencakup pengukuran performa
-dan analisis explainability. Arsitektur umum sistem disajikan pada @fig-3-2.
+Sistem yang dirancang dalam penelitian ini terdiri atas lima lapisan yang saling terkait. Kelima lapisan tersebut adalah lapisan data dan preprocessing, lapisan partisi client, lapisan class imbalance handling, lapisan training model dengan paradigma agregasi FL masing-masing, serta lapisan evaluasi yang mencakup pengukuran performa dan analisis explainability. Setiap lapisan dibahas secara berurutan pada Subbab 3.3.1 hingga Subbab 3.3.5. Arsitektur umum sistem disajikan pada @fig-3-2.
 
 #figure(
   image("resources/fig-3-2-lapisan-sistem.png"),
@@ -1275,140 +1271,48 @@ dan analisis explainability. Arsitektur umum sistem disajikan pada @fig-3-2.
 
 === Perancangan Pembagian Data dan Tahap Preprocessing
 
-Pembagian data dan tahap preprocessing dirancang untuk membentuk representasi
-numerik yang sesuai bagi seluruh model sekaligus mendukung perbandingan antara
-pelatihan terpusat dan Federated Learning. Pembagian dilakukan dalam dua
-tingkat, yaitu pembagian global menjadi training set, validation set, dan test
-set, serta partisi training set ke seluruh client pada skenario federated.
-Ketiga dataset, yaitu PaySim, ULB Credit Card, dan BAF, menggunakan proporsi
-pembagian dan random seed yang sama dengan stratifikasi berdasarkan label
-masing-masing dataset.
+Pembagian data dan preprocessing dirancang untuk dua tujuan. Pertama, seluruh model pada dataset yang sama harus menerima representasi numerik yang identik. Kedua, hasil pelatihan terpusat dan Federated Learning harus dapat dibandingkan menggunakan data evaluasi yang sama. Untuk itu, pembagian data dilakukan dalam dua tingkat, yaitu pembagian global menjadi training set, validation set, dan test set, kemudian partisi training set ke seluruh client pada skenario federated. Subbab ini membahas tingkat pertama beserta preprocessing, sedangkan partisi client dibahas pada Subbab 3.3.2.
 
-Pada tingkat pertama, setiap dataset dibagi menjadi training set sebesar 70%,
-validation set sebesar 15%, dan test set sebesar 15%. Pembagian dilakukan
-menggunakan stratified sampling agar proporsi kelas fraud tetap terjaga pada
-setiap subset dengan random seed sebesar 42 untuk mendukung reproduksibilitas.
-Training set digunakan sebagai sumber data pelatihan baik untuk baseline
-terpusat maupun model federated. Validation set dipertahankan secara terpusat di
-server simulasi dan digunakan untuk pemilihan model pada skema best-model
-selection untuk GBM, pemantauan konvergensi serta early stopping pada model yang
-menerapkannya, dan penentuan ambang klasifikasi untuk pelaporan F1-score,
-Precision, dan Recall. Test set juga dipertahankan secara terpusat dan digunakan
-untuk evaluasi akhir setelah model dan ambang klasifikasi ditetapkan. Subset ini
-tidak digunakan untuk pelatihan, pemilihan hyperparameter, maupun penentuan
-ambang klasifikasi tersebut.
+Pada tingkat pertama, setiap dataset dibagi menjadi training set sebesar 70%, validation set sebesar 15%, dan test set sebesar 15%. Pembagian menggunakan stratified sampling, dan proporsi yang sama diterapkan pada ketiga dataset. Stratifikasi diperlukan karena kasus fraud sangat jarang. Dengan stratifikasi, proporsi fraud pada setiap subset tetap mendekati proporsi pada dataset aslinya.
 
-Pembagian global dilakukan sebelum penentuan parameter preprocessing yang
-bergantung pada data. Nilai imputasi dan parameter scaling dipelajari hanya dari
-training set kemudian digunakan untuk mentransformasikan validation set dan test
-set tanpa menghitung ulang parameternya. Sementara itu, operasi yang
-menggunakan aturan tetap seperti penghapusan fitur yang telah ditentukan dan
-pembentukan fitur berdasarkan rumus per transaksi
-tidak memerlukan estimasi parameter dari keseluruhan dataset.
+Ketiga subset tersebut memiliki fungsi yang berbeda. Training set merupakan satu-satunya sumber data training, baik untuk baseline terpusat maupun untuk model federated setelah dipartisi ke client. Validation set dipertahankan secara terpusat di server simulasi. Subset ini digunakan untuk memilih model GBM pada skema best-model selection, memantau convergence dan early stopping, serta menentukan ambang klasifikasi untuk pelaporan F1-score, Precision, dan Recall. Test set juga dipertahankan secara terpusat dan hanya digunakan untuk evaluasi akhir setelah model dan ambang klasifikasi ditetapkan. Dengan demikian, nilai pada test set mengukur kemampuan model terhadap data yang tidak memengaruhi keputusan apa pun selama training, pemilihan hyperparameter, maupun penentuan ambang.
 
-Pada PaySim, preprocessing mencakup penghapusan fitur `nameOrig` dan `nameDest`
-yang merupakan identifier akun dan `isFlaggedFraud` yang merupakan flag dari
-aturan deteksi sebelumnya, serta fitur label `isFraud` dipisahkan sebagai target.
-Selanjutnya, dilakukan feature engineering dengan membentuk `errorBalanceOrig`
-yang didefinisikan sebagai newbalanceOrig − oldbalanceOrg + amount, dan
-`errorBalanceDest` yang didefinisikan sebagai oldbalanceDest + amount −
-newbalanceDest. Kedua fitur tersebut digunakan untuk merepresentasikan
-ketidaksesuaian antara perubahan saldo dan nominal transaksi.
+Urutan pembagian dan preprocessing juga diatur untuk mencegah data leakage. Pembagian global dilakukan lebih dulu, baru kemudian parameter preprocessing yang bergantung pada data dihitung. Nilai imputasi dan parameter scaling dipelajari hanya dari training set, lalu diterapkan pada validation set dan test set tanpa dihitung ulang. Adapun operasi dengan aturan tetap, seperti penghapusan fitur tertentu dan pembentukan fitur dari rumus per transaksi, tidak memerlukan estimasi parameter sehingga dapat diterapkan langsung pada setiap subset.
 
-Fitur kategorikal `type` kemudian diubah menggunakan one-hot encoding menjadi
-lima fitur biner berdasarkan jenis transaksi. Seluruh matriks fitur
-ditransformasikan menggunakan StandardScaler yang di-fit hanya pada training
-set. Meskipun model berbasis pohon seperti GBM tidak mensyaratkan scaling,
-transformasi yang sama tetap digunakan untuk menjaga konsistensi representasi
-masukan lintas model. Hasil dari keseluruhan preprocessing PaySim menghasilkan
-13 fitur masukan.
+Pada PaySim, tiga fitur dihapus. Fitur `nameOrig` dan `nameDest` merupakan identitas akun pengirim dan penerima, sedangkan `isFlaggedFraud` merupakan penanda dari aturan deteksi yang digunakan sebelumnya. Fitur `isFraud` dipisahkan sebagai label target. Selanjutnya, dua fitur baru dibentuk untuk merepresentasikan ketidaksesuaian antara perubahan saldo dan nominal transaksi. Fitur `errorBalanceOrig` didefinisikan sebagai `newbalanceOrig` − `oldbalanceOrg` + `amount`, sedangkan `errorBalanceDest` didefinisikan sebagai `oldbalanceDest` + `amount` − `newbalanceDest`. Secara intuitif, pada transaksi yang tercatat wajar, saldo pengirim berkurang tepat sebesar nominal transaksi dan saldo penerima bertambah sebesar nominal yang sama sehingga kedua fitur bernilai nol. Nilai selain nol menandakan perubahan saldo yang tidak sesuai dengan nominal transaksi.
 
-Pada ULB Credit Card, preprocessing tidak mencakup penghapusan identifier,
-one-hot encoding, maupun pembentukan fitur turunan. StandardScaler hanya
-diterapkan pada fitur Time dan Amount dengan parameter yang dihitung dari
-training set. Fitur V1--V28 dipertahankan sebagaimana tersedia dalam dataset
-karena telah melalui transformasi PCA oleh penyedia data. Hasil dari keseluruhan
-preprocessing ULB menghasilkan 30 fitur masukan.
+Fitur kategorikal `type` kemudian diubah menggunakan one-hot encoding menjadi lima fitur biner sesuai jenis transaksi. Seluruh matriks fitur ditransformasikan menggunakan StandardScaler dengan parameter yang dihitung dari training set. Representasi akhir PaySim terdiri atas 13 fitur, yaitu delapan fitur numerik dan lima fitur hasil one-hot encoding.
 
-Pada BAF, preprocessing mencakup penghapusan fitur, encoding fitur kategorikal,
-penanganan nilai yang tidak tersedia, dan scaling. Fitur `device_fraud_count`
-dihapus karena bernilai konstan nol. Fitur `month` dikeluarkan dari himpunan
-fitur dan dipertahankan sebagai informasi pendamping. Keputusan ini membatasi
-pemanfaatan informasi bulan yang berkaitan dengan perubahan prevalensi fraud
-mengingat pembagian data menggunakan stratified-random split dan bukan pembagian
-temporal. Lima fitur kategorikal, yaitu `payment_type`, `employment_status`,
-`housing_status`, `source`, dan `device_os` diubah menggunakan one-hot encoding
-dengan daftar kategori tetap agar susunan fitur konsisten pada seluruh subset
-dan client.
+Preprocessing ULB Credit Card jauh lebih sederhana karena fitur V1--V28 telah melalui transformasi PCA. Fitur tersebut dipertahankan sebagaimana tersedia sehingga tidak diperlukan penghapusan identifier, pembentukan fitur turunan, maupun one-hot encoding. StandardScaler hanya diterapkan pada `Time` dan `Amount`, yaitu dua fitur yang masih berada pada skala aslinya, dengan parameter yang dihitung dari training set. Representasi akhir ULB Credit Card terdiri atas 30 fitur.
 
-Penanganan nilai yang tidak tersedia pada BAF diterapkan pada lima fitur yang
-menggunakan nilai −1, yaitu `prev_address_months_count`, `bank_months_count`,
-`current_address_months_count`, `session_length_in_minutes`, dan
-`device_distinct_emails_8w`. Pada setiap fitur, ditambahkan indikator biner
-missing untuk mempertahankan informasi mengenai ketidaktersediaan nilai. Nilai
-−1 kemudian diganti menjadi nilai kosong dan diimputasi menggunakan median dari
-training set. Perlu dicatat bahwa `prev_address_months_count` memiliki tingkat
-ketidaktersediaan sekitar 71%, sehingga setelah imputasi median fitur tersebut
-menjadi hampir konstan dan sebagian besar sinyalnya justru terkandung pada
-indikator missing-nya; hal ini merupakan properti data yang diketahui, bukan
-anomali. Sebaliknya, nilai negatif pada `intended_balcon_amount`, `velocity_6h`,
-dan `credit_risk_score` dipertahankan karena tidak diperlakukan sebagai penanda
-data yang tidak tersedia. Setelah encoding dan imputasi, seluruh matriks fitur
-ditransformasikan menggunakan StandardScaler yang di-fit hanya pada training
-set. Representasi akhir BAF terdiri dari 55 fitur, yaitu 24 fitur asli, 5
-indikator missing, dan 26 fitur hasil one-hot encoding.
+Pada BAF, preprocessing paling lengkap karena dataset ini memuat fitur kategorikal dan missing value. Fitur `device_fraud_count` dihapus karena bernilai nol pada seluruh baris sehingga tidak membawa informasi. Fitur `month` dikeluarkan dari himpunan fitur dan hanya disimpan sebagai informasi pendamping. Lima fitur kategorikal, yaitu `payment_type`, `employment_status`, `housing_status`, `source`, dan `device_os`, diubah menggunakan one-hot encoding. Daftar kategori setiap fitur ditetapkan di awal agar susunan kolom tetap sama pada seluruh subset dan client, termasuk ketika suatu client tidak memiliki kategori tertentu.
+
+Lima fitur BAF menggunakan nilai −1 sebagai penanda missing value, yaitu `prev_address_months_count`, `bank_months_count`, `current_address_months_count`, `session_length_in_minutes`, dan `device_distinct_emails_8w`. Missing value handling dilakukan dalam tiga langkah. Pertama, indikator biner missing ditambahkan pada setiap fitur agar informasi mengenai missing value tetap tersimpan. Kedua, nilai −1 diganti menjadi nilai kosong. Ketiga, nilai kosong tersebut diimputasi menggunakan median dari training set. Indikator ini sangat berperan pada `prev_address_months_count` yang memiliki missing value pada sekitar 71% baris. Setelah imputasi median, fitur tersebut menjadi hampir konstan sehingga sebagian besar sinyalnya justru terkandung pada indikator missing. Kondisi ini merupakan sifat data yang telah diketahui, bukan kesalahan preprocessing.
+
+Sebaliknya, nilai negatif pada `intended_balcon_amount`, `velocity_6h`, dan `credit_risk_score` dipertahankan karena tidak berfungsi sebagai penanda missing value. Setelah encoding dan imputasi, seluruh matriks fitur ditransformasikan menggunakan StandardScaler dengan parameter yang dihitung dari training set. Representasi akhir BAF terdiri atas 55 fitur, yaitu 24 fitur asli, 5 indikator missing, dan 26 fitur hasil one-hot encoding.
+
+Dengan demikian, seluruh model pada dataset yang sama menerima matriks fitur yang identik, yaitu 13 fitur pada PaySim, 30 fitur pada ULB Credit Card, dan 55 fitur pada BAF.
 
 === Perancangan Skema Partisi Client
 
-Partisi client dilakukan terhadap training set yang telah melalui tahap
-preprocessing sebagaimana dijelaskan pada Subbab 3.3.1. Sebanyak $K = 5$ client
-disimulasikan untuk merepresentasikan institusi yang berpartisipasi dalam
-pelatihan federated. Pembagian data dirancang menggunakan dua skema, yaitu
-Independent and Identically Distributed (IID) dan Non-IID, untuk mengevaluasi
-pengaruh perbedaan distribusi data antar client terhadap performa model.
+Partisi client dilakukan terhadap training set hasil preprocessing pada Subbab 3.3.1. Sebanyak lima client digunakan untuk merepresentasikan lingkungan simulasi federated. Pembagian data dirancang dalam dua skema, yaitu Independent and Identically Distributed (IID) dan Non-IID, untuk mengevaluasi pengaruh perbedaan distribusi data antar client terhadap performa model.
 
-Pada skema IID, training set dibagi ke seluruh client dengan jumlah sampel yang
-relatif merata dan proporsi label yang mendekati distribusi training set secara
-keseluruhan. Skema ini digunakan sebagai baseline federated ketika perbedaan
-distribusi data antar client relatif kecil. Perbandingannya dengan baseline
-terpusat digunakan untuk mengamati perubahan performa akibat pelatihan federated
-pada kondisi tersebut. Pada skema Non-IID, pembagian sampel setiap kelas ke
-seluruh client ditentukan menggunakan distribusi Dirichlet. Parameter
-konsentrasi $alpha$ mengatur tingkat heterogenitas pembagian, dengan nilai yang
-lebih kecil cenderung menghasilkan perbedaan proporsi kelas yang lebih besar
-antar client. Eksperimen pelatihan utama menggunakan $alpha$ = 0,5 untuk
-membentuk kondisi distribusi data yang heterogen. Hubungan antara pembagian
-global dan partisi client disajikan pada @fig-3-3.
+Pada skema IID, training set dibagi ke seluruh client dengan jumlah sampel yang relatif merata dan proporsi label yang mendekati distribusi training set secara keseluruhan. Skema ini berfungsi sebagai baseline federated ketika perbedaan distribusi data antar client relatif kecil. Perbandingan skema IID dengan baseline terpusat digunakan untuk mengamati perubahan performa akibat pelatihan federated pada kondisi tersebut.
+
+Pada skema Non-IID, sampel setiap kelas dibagi ke seluruh client menggunakan distribusi Dirichlet. Parameter konsentrasi $alpha$ mengatur tingkat heterogenitas pembagian. Semakin kecil nilai $alpha$, semakin besar perbedaan proporsi kelas antar client. Eksperimen utama menggunakan $alpha$ = 0,5 untuk membentuk kondisi distribusi data yang heterogen. Hubungan antara pembagian global dan partisi client disajikan pada @fig-3-3.
 
 #figure(
   image("resources/fig-3-3-pembagian-dua-tingkat.png"),
   caption: [Skema pembagian data dua tingkat.],
 ) <fig-3-3>
 
-Validation set dan test set dipertahankan tanpa perubahan pada baseline
-terpusat, federated IID, dan federated Non-IID. Dengan demikian, seluruh
-konfigurasi pada dataset yang sama dievaluasi menggunakan sampel yang sama.
-Pengaruh skema partisi diamati dengan membandingkan kondisi IID dan Non-IID pada
-model serta konfigurasi penanganan class imbalance yang sama. Sementara itu,
-perbandingan antar model tetap mempertimbangkan perbedaan algoritma dan aturan
-agregasi yang digunakan.
+Validation set dan test set tidak berubah pada ketiga kondisi, yaitu terpusat, IID, dan Non-IID. Dengan demikian, seluruh konfigurasi pada dataset yang sama dievaluasi menggunakan sampel yang sama. Pengaruh skema partisi diamati dengan membandingkan kondisi IID dan Non-IID pada model dan konfigurasi class imbalance handling yang sama. Adapun perbandingan antar model tetap mencakup perbedaan algoritma dan aturan agregasi yang digunakan.
 
 === Perancangan Skema Class Imbalance Handling
 
-Penanganan class imbalance dirancang dalam dua konfigurasi, yaitu tanpa SMOTE
-sebagai baseline dan dengan SMOTE. Pada skenario federated, SMOTE diterapkan
-secara lokal setelah partisi client dan sebelum pelatihan sehingga pembentukan
-sampel sintetis tidak memerlukan penggabungan data mentah antar client. Pada
-baseline terpusat, aturan yang sama diterapkan pada training set terpusat.
-Validation set dan test set tidak menerima penambahan sampel sintetis agar
-distribusi kelas pada data evaluasi tetap dipertahankan.
+Class imbalance handling dirancang dalam dua konfigurasi, yaitu tanpa SMOTE sebagai baseline dan dengan SMOTE. Pada skenario federated, SMOTE diterapkan secara lokal pada setiap client setelah partisi dan sebelum training. Dengan cara ini, pembentukan sampel sintetis tidak memerlukan penggabungan data mentah antar client. Pada baseline terpusat, aturan yang sama diterapkan pada training set terpusat. Validation set dan test set tidak menerima sampel sintetis agar distribusi kelas pada data evaluasi tetap asli.
 
-Parameter SMOTE yang digunakan pada ketiga dataset dirangkum pada @tab-3-smote.
-Parameter dipertahankan sama pada seluruh dataset agar perbandingan menggunakan
-aturan penanganan yang konsisten tanpa penyetelan khusus per dataset. Namun,
-kesamaan parameter tidak berarti jumlah maupun proporsi penambahan sampel
-sintetis akan sama karena distribusi kelas awal berbeda antar dataset dan
-client.
+Parameter SMOTE pada @tab-3-smote berlaku sama untuk ketiga dataset. Namun, parameter yang sama tidak menghasilkan jumlah maupun proporsi sampel sintetis yang sama karena distribusi kelas awal berbeda antar dataset dan antar client.
 
 #figure(
   kind: table,
@@ -1423,75 +1327,23 @@ client.
   caption: [Konfigurasi Parameter SMOTE],
 ) <tab-3-smote>
 
-Penerapan SMOTE diawali dengan pemeriksaan jumlah sampel minoritas dan rasio
-kelas pada data pelatihan yang menerima perlakuan. Dengan `k_neighbors` sebesar
-5, diperlukan sedikitnya enam sampel minoritas agar setiap sampel memiliki lima
-tetangga minoritas selain dirinya sendiri. Oleh karena itu, SMOTE dilewati
-apabila jumlah sampel minoritas kurang dari enam. SMOTE juga dilewati apabila
-rasio minoritas terhadap mayoritas telah mencapai atau melampaui 0,01. Batas
-minimum tersebut merupakan persyaratan pelaksanaan algoritma dan bukan jaminan
-bahwa sampel yang tersedia telah cukup untuk merepresentasikan seluruh
-karakteristik kelas minoritas.
+Sebelum oversampling, jumlah sampel minoritas dan rasio kelas pada data training diperiksa terlebih dahulu. SMOTE dilewati pada dua kondisi. Pertama, jumlah sampel minoritas kurang dari enam, karena dengan `k_neighbors` sebesar 5 setiap sampel minoritas memerlukan lima tetangga minoritas selain dirinya sendiri. Kedua, rasio minoritas terhadap mayoritas telah mencapai atau melampaui 0,01. Batas minimum enam sampel tersebut merupakan syarat agar algoritma dapat dijalankan, bukan jaminan bahwa sampel yang tersedia cukup untuk merepresentasikan karakteristik kelas minoritas.
 
-Pada skenario Non-IID, pemeriksaan dilakukan secara terpisah untuk setiap
-client. Akibatnya, konfigurasi dengan SMOTE dapat mencakup client yang menerima
-sampel sintetis dan client yang tidak mengalami perubahan data. Pengaruh SMOTE
-dievaluasi dengan membandingkan konfigurasi dengan dan tanpa SMOTE pada
-dataset, model, dan skema partisi yang sama. Pembagian data, parameter model,
-serta prosedur evaluasi dipertahankan sama pada pasangan konfigurasi tersebut.
-Dengan demikian, perbandingan diarahkan untuk mengamati perubahan performa yang
-berkaitan dengan penerapan aturan SMOTE, dengan tetap memperhatikan status
-penerapannya pada setiap client.
+Pada skenario Non-IID, pemeriksaan tersebut dilakukan secara terpisah untuk setiap client. Akibatnya, satu konfigurasi dengan SMOTE dapat mencakup client yang menerima sampel sintetis dan client yang datanya tidak berubah. Pengaruh SMOTE dievaluasi dengan membandingkan konfigurasi dengan dan tanpa SMOTE pada dataset, model, dan skema partisi yang sama. Pembagian data, parameter model, dan prosedur evaluasi pada setiap pasangan konfigurasi juga dipertahankan sama. Dengan demikian, perbedaan hasil dapat dikaitkan dengan penerapan SMOTE, dengan tetap memperhatikan status penerapannya pada setiap client.
 
 === Perancangan Pelatihan Model dan Skema Agregasi
 
-Pelatihan federated dirancang untuk membandingkan enam model, yaitu Logistic
-Regression (LR), Support Vector Machine (SVM), Gradient Boosting Machine (GBM),
-FFD, BERT, dan FedXGBllr. Setiap model menggunakan skema agregasi yang
-disesuaikan dengan bentuk parameter dan arsitekturnya. Empat skema yang
-digunakan meliputi FedAvg, best-model selection, accuracy-weighted FedAvg, serta
-agregasi tree ensemble yang dilanjutkan dengan pelatihan parameter pembobotan
-melalui jaringan 1D CNN.
+Pelatihan federated dirancang untuk membandingkan enam model, yaitu Logistic Regression (LR), Support Vector Machine (SVM), Gradient Boosting Machine (GBM), FFD, BERT, dan FedXGBllr. Setiap model menggunakan skema agregasi yang disesuaikan dengan bentuk parameter dan arsitekturnya. Empat skema yang digunakan adalah FedAvg, best-model selection, accuracy-weighted FedAvg, serta tree ensemble aggregation dengan learnable learning rates melalui jaringan 1D CNN.
 
-Pada LR dan SVM linear, setiap client melatih model menggunakan data lokal
-kemudian mengirimkan koefisien dan bias ke server. Server menggabungkan
-parameter tersebut menggunakan FedAvg dengan bobot berdasarkan jumlah sampel
-pelatihan setiap client. Parameter hasil agregasi kemudian digunakan untuk
-melanjutkan pelatihan pada putaran berikutnya. LR menggunakan solver lbfgs,
-yaitu metode optimasi quasi-Newton sehingga proses optimasi lokalnya dinyatakan
-melalui batas iterasi solver dan bukan local epochs seperti pada pelatihan
-jaringan saraf. Meskipun prosedur optimasinya berbeda, parameter linear yang
-dihasilkan tetap dapat diagregasi menggunakan rata-rata berbobot.
+Pada LR dan SVM linear, setiap client melatih model menggunakan data lokal, lalu mengirimkan koefisien dan bias ke server. Server menggabungkan parameter tersebut menggunakan FedAvg, yaitu rata-rata berbobot berdasarkan jumlah sampel training setiap client. Parameter hasil agregasi kemudian digunakan untuk melanjutkan pelatihan lokal pada putaran berikutnya. LR menggunakan solver lbfgs yang optimasi lokalnya dibatasi oleh jumlah iterasi solver, bukan oleh local epochs seperti pada jaringan saraf. Meskipun prosedur optimasinya berbeda, kedua model tetap menghasilkan parameter linear yang dapat dirata-ratakan.
 
-Pada GBM, setiap client melatih model lokal yang terdiri dari ensemble pohon.
-Server kemudian mengevaluasi model-model tersebut menggunakan validation set
-terpusat dan memilih model dengan AUPRC tertinggi sebagai model global. Dengan
-demikian, agregasi GBM menggunakan best-model selection tanpa merata-ratakan
-parameter atau menggabungkan pohon dari seluruh client.
+Pada GBM, setiap client melatih ensemble pohon secara lokal. Server kemudian mengevaluasi seluruh model client menggunakan validation set terpusat dan memilih model dengan AUPRC tertinggi sebagai model global. Dengan demikian, agregasi GBM tidak merata-ratakan parameter maupun menggabungkan pohon dari seluruh client.
 
-Pada FFD dan BERT, pelatihan lokal dilakukan selama $E$ local epochs sebelum
-parameter jaringan dikirimkan ke server. Agregasi menggunakan skema yang dalam
-implementasi disebut accuracy-weighted FedAvg dengan bobot yang mempertimbangkan
-jumlah sampel lokal dan skor AUPRC masing-masing client. Istilah
-accuracy-weighted pada penamaan tersebut merujuk pada pembobotan berdasarkan
-performa dan metrik yang digunakan adalah AUPRC, bukan accuracy. Kombinasi kedua
-komponen pembobotan ini merupakan rancangan implementasi penelitian.
+Pada FFD dan BERT, setiap client melatih jaringan selama $E$ local epochs, lalu mengirimkan parameternya ke server. Agregasi menggunakan accuracy-weighted FedAvg, yaitu varian FedAvg dengan bobot client yang mempertimbangkan jumlah sampel lokal dan AUPRC lokal client tersebut. AUPRC lokal dihitung pada data training lokal client, termasuk sampel sintetis apabila SMOTE diterapkan.
 
-Pelatihan FedXGBllr dilakukan dalam dua tahap. Pada putaran ke-0, setiap client
-membentuk ensemble pohon lokal yang kemudian digabungkan oleh server. Pada
-putaran berikutnya, keluaran ensemble tersebut digunakan sebagai masukan bagi
-jaringan 1D CNN yang mempelajari pembobotan kontribusi pohon. Parameter jaringan
-dilatih secara lokal dan diagregasi menggunakan FedAvg selama putaran 1 hingga
-$R$.
+Pelatihan FedXGBllr dilakukan dalam dua tahap. Pada putaran ke-0, setiap client membentuk ensemble pohon XGBoost lokal, lalu server menggabungkan seluruh ensemble tersebut menjadi satu ensemble gabungan. Pada putaran 1 hingga $R$, output ensemble gabungan menjadi input bagi jaringan 1D CNN yang mempelajari bobot kontribusi setiap pohon. Parameter jaringan tersebut dilatih secara lokal dan diagregasi menggunakan FedAvg.
 
-Sebagai pembanding, pelatihan terpusat dilakukan menggunakan LR, SVM linear,
-GBM, FFD, BERT, dan XGBoost pada training set yang tidak dipartisi ke client.
-XGBoost digunakan sebagai pembanding berbasis pohon untuk FedXGBllr, tetapi
-tidak memiliki arsitektur gabungan pohon dan CNN yang sama. Oleh karena itu,
-perbandingan XGBoost terpusat dengan FedXGBllr federated mencakup perbedaan
-arsitektur sekaligus skema pelatihan dan tidak ditafsirkan semata-mata sebagai
-pengaruh federasi. Pemetaan model, skema agregasi, dan pembanding terpusat
-disajikan pada @tab-3-4.
+Sebagai pembanding, pelatihan terpusat dilakukan menggunakan LR, SVM linear, GBM, FFD, BERT, dan XGBoost pada training set yang tidak dipartisi ke client. XGBoost terpusat menjadi pembanding berbasis pohon untuk FedXGBllr, tetapi tidak memiliki kepala CNN yang digunakan FedXGBllr. Oleh karena itu, selisih antara XGBoost terpusat dan FedXGBllr mencakup perbedaan arsitektur sekaligus skema training, bukan semata-mata pengaruh federasi. Pemetaan model, skema agregasi, dan pembanding terpusat disajikan pada @tab-3-4.
 
 #figure(
   kind: table,
@@ -1508,64 +1360,21 @@ disajikan pada @tab-3-4.
   caption: [Pemetaan Model dengan Skema Agregasi Federated Learning dan Model Pembanding Terpusat],
 ) <tab-3-4>
 
-Seluruh konfigurasi pelatihan utama menggunakan random seed sebesar 42. Batas
-maksimum putaran federated ditetapkan sebesar 20 untuk LR, SVM, GBM, FFD, dan
-BERT. Pada FedXGBllr, batas maksimum ditetapkan sebesar 20 putaran untuk PaySim
-serta 50 putaran untuk ULB Credit Card dan BAF. Jumlah putaran yang diselesaikan
-dapat lebih kecil apabila kriteria penghentian terpenuhi. Pemilihan model akhir
-menggunakan validation set sedangkan test set digunakan setelah proses pelatihan
-dan pemilihan model selesai.
+Pelatihan federated dijalankan hingga batas maksimum putaran yang ditetapkan untuk setiap model pada @tab-3-hp-umum, atau berhenti lebih awal apabila kriteria early stopping terpenuhi. Model yang dievaluasi pada test set adalah model global pada putaran terakhir yang dijalankan.
 
 === Perancangan Modul Evaluasi
 
-Modul evaluasi dirancang untuk mengukur performa prediksi dan karakteristik
-explainability model. Evaluasi performa dilakukan menggunakan test set terpusat
-yang sama untuk seluruh konfigurasi pada masing-masing dataset. AUPRC digunakan
-sebagai metrik utama sedangkan Recall\@5%FPR, F1-score, Precision, dan Recall
-digunakan sebagai metrik pelengkap. Seluruh konfigurasi pelatihan utama
-dijalankan menggunakan random seed 42 sehingga hasil dilaporkan sebagai satu
-nilai per konfigurasi. Pengulangan seed pada analisis SHAP dan pemeriksaan
-partisi digunakan untuk mengevaluasi ketidakpastian estimator serta variasi
-pembagian data dan bukan sebagai pengulangan pelatihan model.
+Modul evaluasi dirancang untuk mengukur dua aspek, yaitu performa deteksi dan karakteristik explainability model. Evaluasi performa menggunakan test set terpusat yang sama untuk seluruh konfigurasi pada setiap dataset. AUPRC digunakan sebagai metrik utama, sedangkan Recall\@5%FPR, F1-score, Precision, dan Recall digunakan sebagai metrik pelengkap.
 
-AUPRC dihitung menggunakan average precision dari skor prediksi model. Untuk
-menghitung F1-score, Precision, dan Recall, ambang klasifikasi dipilih
-berdasarkan nilai F1-score tertinggi pada validation set kemudian diterapkan tanpa
-perubahan pada test set. Evaluasi keluaran probabilitas dilengkapi dengan Brier
-score, calibration slope, dan calibration-in-the-large sebagaimana dijelaskan
-pada Subbab 2.2.8. Evaluasi tersebut dilakukan pada model yang menyediakan
-probabilitas, sedangkan SVM dengan keluaran margin tidak dihitung metrik
-kalibrasinya.
+AUPRC dihitung sebagai average precision dari skor prediksi model. Untuk F1-score, Precision, dan Recall, ambang klasifikasi dipilih berdasarkan F1-score tertinggi pada validation set, lalu diterapkan tanpa perubahan pada test set. Keluaran probabilitas juga dievaluasi menggunakan Brier score, calibration slope, dan calibration-in-the-large sebagaimana dijelaskan pada Subbab 2.2.8. Evaluasi kalibrasi hanya dilakukan pada model yang menghasilkan probabilitas. SVM tidak dievaluasi kalibrasinya karena output-nya berupa margin fungsi keputusan, bukan probabilitas.
 
-Recall\@5%FPR dihitung dari kurva ROC pada test set dengan memilih titik yang
-menghasilkan Recall tertinggi selama FPR tidak melebihi 0,05. Perhitungan tidak
-menggunakan interpolasi sehingga nilai yang dilaporkan berasal dari titik operasi
-yang tersedia pada skor model. FPR aktual dan ambang yang bersesuaian turut
-dicatat karena distribusi skor dapat menyebabkan FPR yang dicapai berada di
-bawah target. Ambang ini digunakan untuk merangkum titik operasi pada kurva ROC
-test set dan dibedakan dari ambang berbasis validation set untuk pelaporan
-F1-score, Precision, dan Recall. Perhitungan dapat menggunakan probabilitas
-maupun margin fungsi keputusan. Apabila data evaluasi hanya memuat satu kelas,
-Recall\@5%FPR dinyatakan tidak tersedia.
+Recall\@5%FPR mengukur proporsi kasus fraud yang berhasil dideteksi ketika transaksi sah yang keliru ditandai sebagai fraud dibatasi paling banyak 5%. Nilai ini diperoleh dari kurva ROC pada test set dengan memilih ambang yang menghasilkan Recall tertinggi tanpa melampaui FPR 5%. Ambang tersebut hanya digunakan untuk menghitung Recall\@5%FPR dan berbeda dari ambang berbasis validation set yang digunakan untuk F1-score, Precision, dan Recall. Karena ambang hanya dapat dipilih dari skor prediksi yang tersedia, FPR yang tercapai dapat sedikit di bawah 5% sehingga nilai FPR aktual turut dicatat.
 
-Analisis explainability dirancang untuk mengukur kesepakatan antar client
-mengenai kepentingan fitur serta perubahan kesepakatan tersebut pada kondisi IID
-dan Non-IID. Pengukuran utama menjelaskan satu model global akhir yang sama
-menggunakan dua komponen, yaitu background data sebagai distribusi referensi dan
-explanation data sebagai sampel yang dijelaskan. Dengan mempertahankan model dan
-explanation data, perbandingan diarahkan untuk mengamati pengaruh perbedaan
-background lokal terhadap hasil penjelasan.
+Evaluasi explainability dirancang untuk mengukur kesepakatan antar client mengenai kepentingan fitur, serta perubahan kesepakatan tersebut dari kondisi IID ke Non-IID. Pengukuran dilakukan dengan menjelaskan satu model global akhir yang sama menggunakan dua komponen. Pertama, background data sebagai distribusi referensi. Kedua, explanation data sebagai sampel yang dijelaskan. Model dan explanation data dipertahankan sama sehingga perbandingan antar client diarahkan pada pengaruh perbedaan background lokal. Dengan kata lain, pengukuran ini menjawab pertanyaan apakah setiap client akan menyimpulkan fitur penting yang sama dari model yang sama apabila masing-masing menggunakan datanya sendiri sebagai acuan.
 
-Background data diambil sebanyak 100 sampel dari data pelatihan lokal yang
-digunakan oleh setiap client, termasuk hasil SMOTE apabila oversampling
-diterapkan. Jumlah tersebut digunakan untuk menyeragamkan ukuran referensi dan
-membatasi biaya komputasi. Explanation data menggunakan subset tetap sebanyak
-500 sampel dari test set terpusat yang identik bagi seluruh client. Pengambilan
-sampel mengikuti proporsi kelas pada test set sejauh dimungkinkan oleh ukuran
-subset. Jumlah fraud yang benar-benar terpilih turut dicatat karena prevalensi
-yang rendah dapat menghasilkan sangat sedikit sampel fraud dalam explanation
-data. Pemilihan explainer disesuaikan dengan karakteristik model, sebagaimana
-diringkas pada @tab-3-explainer.
+Background data setiap client terdiri atas 100 sampel dari data training lokal, termasuk sampel hasil SMOTE apabila oversampling diterapkan. Ukuran yang seragam ini digunakan untuk menyamakan referensi antar client. Explanation data terdiri atas 500 sampel tetap dari test set terpusat yang identik bagi seluruh client. Sampel diambil sesuai dengan fraud percentage pada test set. Jumlah sampel fraud yang terpilih turut dicatat karena prevalensi yang rendah dapat menghasilkan sangat sedikit sampel fraud dalam explanation data.
+
+Nilai SHAP menyatakan besar kontribusi setiap fitur terhadap prediksi model pada satu sampel. Nilai ini dihitung menggunakan explainer yang disesuaikan dengan jenis model, sebagaimana diringkas pada @tab-3-explainer.
 
 #figure(
   kind: table,
@@ -1585,105 +1394,34 @@ diringkas pada @tab-3-explainer.
   caption: [Pemetaan explainer per model],
 ) <tab-3-explainer>
 
-LinearSHAP digunakan pada LR dan SVM linear karena memungkinkan perhitungan
-atribusi eksak untuk model linear berdasarkan distribusi referensi yang
-ditetapkan. TreeSHAP menggunakan mode interventional agar background lokal
-menjadi bagian dari definisi penjelasan. Mode ini sesuai dengan tujuan
-pengukuran yang membandingkan penjelasan model global dari distribusi referensi
-client yang berbeda. KernelSHAP digunakan pada FedXGBllr karena model akhirnya
-mencakup gabungan ensemble pohon dan jaringan CNN. FFD dan BERT juga menggunakan
-KernelSHAP agar keduanya dievaluasi dengan estimator yang sama berdasarkan
-pemeriksaan kelayakan awal terhadap explainer berbasis gradient.
+LR dan SVM linear menggunakan LinearSHAP yang menghitung nilai SHAP secara eksak untuk model linear. GBM dan XGBoost terpusat menggunakan TreeSHAP dengan mode interventional agar nilai SHAP dihitung berdasarkan background data setiap client. FFD, BERT, dan FedXGBllr menggunakan KernelSHAP, yaitu explainer yang dapat diterapkan pada model apa pun karena hanya membutuhkan output prediksi. FedXGBllr memerlukan explainer tersebut karena modelnya merupakan gabungan ensemble pohon dan jaringan CNN. Adapun FFD dan BERT menggunakan KernelSHAP karena explainer berbasis gradient tidak dapat diterapkan secara andal pada BERT sehingga keduanya dievaluasi dengan explainer yang sama.
 
-Atribusi dihitung pada skala log-odds untuk model yang menyediakan keluaran
-probabilitas sedangkan SVM dijelaskan pada skala margin fungsi keputusan. Pada
-FFD, BERT, dan FedXGBllr, keluaran yang dijelaskan diambil langsung dari logit
-sebelum aktivasi keluaran. Khusus FedXGBllr, penggunaan aktivasi pra-Sigmoid
-menghindari hilangnya variasi skor akibat pemotongan probabilitas sebelum
-transformasi logit. Karena skala keluaran SVM berbeda, perbandingan lintas model
-berfokus pada peringkat dan kesepakatan fitur dan bukan pada kesamaan magnitudo
-atribusi.
+Nilai SHAP dihitung terhadap skor model sebelum diubah menjadi probabilitas, yaitu log-odds pada model yang menghasilkan probabilitas dan margin fungsi keputusan pada SVM. Pada FFD, BERT, dan FedXGBllr, skor tersebut diambil langsung dari output jaringan sebelum fungsi Sigmoid. Karena skala SVM berbeda dari model lainnya, perbandingan lintas model dilakukan pada peringkat fitur, bukan pada besar nilai SHAP.
 
-Pada setiap client, nilai SHAP diringkas menjadi vektor feature importance
-melalui rerata nilai absolut atribusi pada seluruh explanation data. Untuk
-fitur $j$ pada client $c$, perhitungannya dinyatakan sebagaimana
-pada @eq-3-gcj.
+Nilai SHAP setiap sampel kemudian diringkas menjadi satu vektor feature importance untuk setiap client. Feature importance suatu fitur adalah rata-rata nilai absolut SHAP fitur tersebut pada seluruh explanation data, sebagaimana dinyatakan pada @eq-3-gcj. Nilai absolut digunakan agar yang diukur adalah besar pengaruh fitur tanpa memperhatikan arahnya.
 
 $ g_(c,j) = 1 / N sum_(i=1)^N |phi_(c,j) (x_i)|, $ <eq-3-gcj>
 
-dengan $N$ sebagai jumlah sampel yang dijelaskan dan $phi_(c,j) (x_i)$ sebagai
-atribusi fitur $j$ pada sampel $x_i$ berdasarkan background client $c$. Vektor
-tersebut kemudian dihimpun untuk menghasilkan ringkasan kepentingan fitur dan
-ukuran kesepakatan antar client.
+dengan $g_(c,j)$ sebagai feature importance fitur $j$ pada client $c$, $N$ sebagai jumlah sampel pada explanation data, dan $phi_(c,j) (x_i)$ sebagai nilai SHAP fitur $j$ pada sampel $x_i$ yang dihitung menggunakan background data client $c$.
 
-Terdapat empat ringkasan utama yang digunakan dalam analisis. Pertama,
-rata-rata feature importance antar client menunjukkan fitur yang secara umum
-memberikan kontribusi terbesar terhadap prediksi. Kedua, rata-rata Spearman
-rank correlation pada seluruh pasangan client mengukur kesesuaian urutan
-kepentingan fitur. Ketiga, Jaccard similarity pada lima fitur teratas mengukur
-kesamaan himpunan fitur yang dianggap paling penting. Keempat, indeks Kuncheva
-digunakan untuk mengoreksi kesamaan himpunan fitur terhadap peluang pemilihan
-secara acak. Koreksi ini diperlukan karena ketiga dataset memiliki jumlah fitur
-yang berbeda sehingga nilai Jaccard\@5 tidak langsung digunakan sebagai dasar
-perbandingan lintas dataset.
+Vektor feature importance setiap client kemudian dibandingkan menggunakan beberapa ukuran yang terbagi dalam tiga kelompok. Pertama, rata-rata feature importance antar client menunjukkan fitur yang secara umum paling berkontribusi terhadap prediksi. Kedua, kesesuaian urutan kepentingan fitur antar client diukur menggunakan korelasi Spearman dan korelasi peringkat berbobot magnitudo. Pembobotan pada korelasi peringkat berbobot dilakukan agar fitur dengan pengaruh yang kecil tidak berdampak besar pada keseluruhan peringkat. Ketiga, kesamaan himpunan fitur yang dianggap paling penting diukur menggunakan Jaccard similarity pada lima fitur teratas (Jaccard\@5) dan indeks Kuncheva. Indeks Kuncheva mengoreksi kesamaan himpunan fitur terhadap peluang terpilih secara acak. Koreksi ini diperlukan karena ketiga dataset memiliki jumlah fitur yang berbeda sehingga Jaccard\@5 tidak dapat langsung dibandingkan lintas dataset.
 
-Analisis tambahan dilakukan dengan menghitung indeks Kuncheva pada berbagai
-ukuran himpunan fitur teratas. Profil tersebut digunakan untuk mengamati
-perubahan kesepakatan ketika semakin banyak fitur disertakan. Korelasi
-peringkat berbobot magnitudo juga dilaporkan untuk mengurangi dominasi fitur
-dengan atribusi mendekati nol dalam pengukuran peringkat penuh. Apabila vektor
-importance konstan atau seluruhnya nol, korelasi dinyatakan tidak terdefinisi
-dan konfigurasi ditandai untuk pemeriksaan lebih lanjut dan bukan diberi nilai
-kesepakatan nol atau satu.
-
-Ketidakpastian KernelSHAP diperiksa melalui dua pengulangan seed koalisi pada
-setiap client dengan model, background lokal, dan explanation data yang tetap.
-Rata-rata korelasi Spearman pada lima pasangan dalam client digunakan sebagai
-acuan reliabilitas estimator atau noise floor. Kesepakatan antar client
-dihitung dari 20 pasangan, yaitu sepuluh pasangan client pada setiap seed.
-Kedua ukuran dihitung pada setiap konfigurasi agar variasi estimator diperiksa
-sesuai kondisi model dan data yang dievaluasi. Skema pengukuran tersebut
-disajikan pada @fig-3-4.
+Ketidakpastian KernelSHAP diperiksa dengan mengulang perhitungan menggunakan dua seed koalisi pada setiap client, dengan model, background, dan explanation data yang tetap. Rata-rata korelasi Spearman pada lima pasangan dalam client, yaitu pasangan dua pengulangan dari client yang sama, digunakan sebagai acuan reliabilitas estimator atau noise floor. Kesepakatan antar client dihitung dari 20 pasangan, yaitu sepuluh pasangan client pada setiap seed. Kedua ukuran dihitung pada setiap konfigurasi agar variasi estimator diperiksa sesuai kondisi model dan data yang dievaluasi. Secara intuitif, noise floor menunjukkan seberapa mirip dua hasil KernelSHAP pada input yang sama persis. Apabila kesepakatan antar client setara dengan nilai tersebut, perbedaan antar client belum dapat dibedakan dari variasi estimator. Skema pengukuran tersebut disajikan pada @fig-3-4.
 
 #figure(
   image("resources/fig-3-4-skema-dua-seed.png"),
   caption: [Skema pengukuran dua seed.],
 ) <fig-3-4>
 
-Perbedaan kesepakatan diuji menggunakan sepuluh vektor importance melalui
-enumerasi seluruh 945 perfect matching. Setiap matching membentuk lima pasangan
-dengan statistik berupa selisih antara rata-rata korelasi kelima pasangan
-tersebut dan rata-rata korelasi pada 40 pasangan di luarnya. Statistik ini
-dibedakan dari ringkasan kesepakatan antar client yang menggunakan 20 pasangan
-dengan seed yang sama. Pemasangan asli menghubungkan dua pengulangan dari
-client yang sama sedangkan nilai p dihitung sebagai proporsi matching dengan
-statistik sekurang-kurangnya sebesar statistik pemasangan asli. Koreksi
-Benjamini--Hochberg diterapkan pada kelompok pengujian KernelSHAP multi-client
-dengan batas nilai p terkoreksi sebesar 0,05.
+Perbedaan antara kesepakatan dalam client dan antar client diuji menggunakan sepuluh vektor importance yang berasal dari lima client dan dua seed. Seluruh 945 perfect matching dari sepuluh vektor tersebut dienumerasi. Setiap matching membentuk lima pasangan, dan statistik ujinya adalah selisih antara rata-rata korelasi kelima pasangan tersebut dan rata-rata korelasi 40 pasangan lainnya. Statistik ini berbeda dari ringkasan kesepakatan antar client yang menggunakan 20 pasangan dengan seed yang sama. Pada pemasangan asli, setiap pasangan menghubungkan dua pengulangan dari client yang sama. Nilai p dihitung sebagai proporsi matching dengan statistik sekurang-kurangnya sebesar statistik pemasangan asli. Secara intuitif, apabila client tidak berbeda, pasangan dua pengulangan dari client yang sama tidak akan tampak lebih mirip dibandingkan pasangan acak lainnya. Koreksi Benjamini--Hochberg diterapkan pada kelompok pengujian KernelSHAP multi-client dengan batas nilai p terkoreksi sebesar 0,05.
 
-Enumerasi tersebut menghasilkan perhitungan eksak terhadap distribusi matching
-yang ditetapkan, sedangkan validitas inferensinya tetap bergantung pada asumsi
-exchangeability. Interpretasi hasil mempertimbangkan selisih kesepakatan
-dalam client dan antar client serta nilai p terkoreksi. Noise floor digunakan
-sebagai acuan reliabilitas estimator dan bukan sebagai ambang langsung untuk
-menentukan ketidakstabilan, sedangkan hasil yang tidak signifikan tidak
-membuktikan bahwa interpretasi antar client identik atau stabil. Hasil
-dilaporkan untuk setiap kombinasi dataset, model, skema partisi, dan
-konfigurasi SMOTE. Perubahan antara kondisi IID dan Non-IID dianalisis dengan
-mempertimbangkan perbedaan background lokal serta ketidakpastian estimator agar
-variasi komputasi tidak langsung dianggap sebagai perbedaan interpretasi antar
-client.
+Enumerasi tersebut memberikan distribusi matching yang lengkap, tetapi validitas inferensinya tetap bergantung pada asumsi exchangeability. Noise floor digunakan sebagai acuan reliabilitas estimator, bukan sebagai ambang langsung untuk menentukan ketidakstabilan. Hasil yang tidak signifikan juga tidak membuktikan bahwa interpretasi antar client identik atau stabil.
+
+Hasil dilaporkan untuk setiap kombinasi dataset, model, skema partisi, dan konfigurasi SMOTE. Perubahan kesepakatan dari kondisi IID ke Non-IID diuji menggunakan uji Wilcoxon signed-rank satu arah sebagaimana dijelaskan pada Subbab 2.2.9. Pasangan dibentuk dari model, dataset, dan konfigurasi SMOTE yang sama sehingga uji ini memeriksa apakah kesepakatan pada kondisi IID cenderung lebih tinggi daripada kondisi Non-IID. Perubahan tersebut dianalisis dengan mempertimbangkan perbedaan background lokal dan ketidakpastian estimator agar variasi komputasi tidak langsung dianggap sebagai perbedaan interpretasi antar client.
 
 == Implementasi Perancangan Sistem
 
-Subbab ini menjelaskan implementasi komponen sistem yang telah dirancang pada
-Subbab 3.3, mulai dari pembagian data dan preprocessing, partisi client,
-penanganan class imbalance, pelatihan dan agregasi model, hingga evaluasi
-performa dan explainability. Urutan pembahasan mengikuti struktur perancangan
-agar hubungan antara rancangan dan implementasinya dapat ditelusuri.
-Implementasi menggunakan Python dengan pustaka pendukung untuk simulasi
-Federated Learning, pelatihan model, analisis SHAP, dan pengelolaan eksperimen.
-Rincian perangkat lunak yang digunakan disajikan pada @tab-3-5.
+Subbab ini menjelaskan implementasi komponen sistem yang telah dirancang pada Subbab 3.3. Urutan pembahasannya sama dengan perancangan, yaitu pembagian data dan preprocessing, partisi client, class imbalance handling, training dan agregasi model, serta evaluasi performa dan explainability. Implementasi menggunakan Python dengan pustaka pendukung untuk simulasi Federated Learning, training model, analisis SHAP, dan pengelolaan eksperimen. Rincian perangkat lunak yang digunakan disajikan pada @tab-3-5.
 
 #figure(
   kind: table,
@@ -1708,163 +1446,45 @@ Rincian perangkat lunak yang digunakan disajikan pada @tab-3-5.
 
 === Implementasi Tahap Preprocessing
 
-Preprocessing diimplementasikan secara terpisah untuk setiap dataset dengan
-keluaran berupa matriks fitur numerik, label target, dan nama fitur hasil
-transformasi. Data terlebih dahulu dibagi menjadi training set, validation set,
-dan test set. Parameter transformasi kemudian dihitung hanya dari training set
-dan digunakan kembali pada kedua subset lainnya tanpa dilakukan fitting ulang.
-Dengan demikian, statistik dari data validasi dan pengujian tidak digunakan
-untuk menentukan parameter preprocessing.
+Preprocessing diimplementasikan secara terpisah untuk setiap dataset. Setiap implementasi menghasilkan matriks fitur numerik, label target, dan daftar nama fitur hasil transformasi. Data dibagi terlebih dahulu menjadi training set, validation set, dan test set. Parameter transformasi kemudian dihitung hanya dari training set dan digunakan kembali pada validation set dan test set tanpa dihitung ulang.
 
-Pada PaySim, tahapan implementasi meliputi penghapusan fitur yang tidak
-digunakan, pembentukan fitur `errorBalanceOrig` dan `errorBalanceDest`, one-hot
-encoding pada jenis transaksi, serta scaling terhadap seluruh matriks fitur.
-Pada ULB Credit Card, StandardScaler hanya diterapkan pada fitur Time dan
-Amount, sedangkan V1--V28 dipertahankan sebagaimana tersedia. Pada BAF,
-implementasi mencakup penghapusan fitur yang telah ditentukan, penggantian nilai
-sentinel menjadi nilai kosong, pembentukan indikator missing, imputasi median,
-one-hot encoding fitur kategorikal, dan scaling.
+Pada PaySim, implementasi meliputi penghapusan fitur yang tidak digunakan, pembentukan `errorBalanceOrig` dan `errorBalanceDest`, one-hot encoding pada `type`, serta scaling terhadap seluruh matriks fitur. Pada ULB Credit Card, StandardScaler hanya diterapkan pada `Time` dan `Amount`. Pada BAF, implementasi mencakup penghapusan fitur, penggantian nilai −1 menjadi nilai kosong, pembentukan indikator missing, imputasi median, one-hot encoding, dan scaling.
 
-Hasil transformasi digunakan sebagai masukan bersama bagi seluruh model pada
-dataset yang sama sehingga dimensi dan urutan fitur tetap konsisten. Nama fitur
-turut disimpan untuk menghubungkan atribusi SHAP dengan fitur yang dijelaskan.
-Matriks fitur akhir memiliki 13 fitur pada PaySim, 30 fitur pada ULB Credit
-Card, dan 55 fitur pada BAF.
+Hasil transformasi digunakan sebagai input yang sama bagi seluruh model pada dataset yang sama sehingga dimensi dan urutan fitur tetap konsisten. Nama fitur turut disimpan untuk menghubungkan nilai SHAP dengan fitur yang dijelaskan.
 
 === Implementasi Modul Partisi Client
 
-Modul partisi menerima training set hasil preprocessing dan menghasilkan indeks
-sampel untuk lima client. Pada skenario IID, sampel dibagi dengan jumlah yang
-relatif merata dan proporsi label yang mendekati distribusi training set. Pada
-skenario Non-IID, pembagian dilakukan secara terpisah untuk setiap kelas
-menggunakan distribusi Dirichlet. Vektor proporsi yang dihasilkan menentukan
-alokasi sampel kelas tersebut ke masing-masing client. Parameter konsentrasi
-pada eksperimen pelatihan utama ditetapkan sebesar $alpha$ = 0,5.
+Modul partisi menerima training set hasil preprocessing dan menghasilkan indeks sampel untuk lima client. Pada skema IID, sampel dibagi dengan jumlah yang relatif merata dan proporsi label yang mendekati distribusi training set. Pada skema Non-IID, pembagian dilakukan secara terpisah untuk setiap kelas menggunakan distribusi Dirichlet dengan parameter konsentrasi $alpha$ yang ditetapkan pada Subbab 3.3.2. Vektor proporsi yang dihasilkan menentukan banyaknya sampel kelas tersebut yang dialokasikan ke setiap client.
 
-Pembentukan partisi menggunakan random seed 42 agar pembagian dapat direplikasi.
-Indeks partisi yang sama digunakan oleh seluruh model pada kombinasi dataset dan
-skema partisi yang sama. Konfigurasi dengan dan tanpa SMOTE juga menggunakan
-partisi awal yang sama sehingga perbandingan keduanya tidak dipengaruhi oleh
-perbedaan alokasi sampel ke client.
+Partisi dibentuk menggunakan random seed yang tetap agar pembagian dapat direplikasi. Indeks partisi yang sama digunakan oleh seluruh model pada kombinasi dataset dan skema partisi yang sama. Konfigurasi dengan dan tanpa SMOTE juga menggunakan partisi awal yang sama sehingga perbandingan keduanya tidak dipengaruhi oleh perbedaan alokasi sampel ke client.
 
-Partisi hanya diterapkan pada training set sesuai dengan pembagian data pada
-Subbab 3.3.1. Validation set dan test set tetap utuh di server simulasi untuk
-mendukung evaluasi yang konsisten. Setiap client memperoleh subset pelatihan
-lokal $D_k subset D_"train"$ tanpa pembagian tambahan menjadi local validation
-set. Pada konfigurasi dengan SMOTE, subset tersebut diteruskan ke modul
-oversampling lokal sebelum digunakan untuk pelatihan. Pada konfigurasi tanpa
-SMOTE, data lokal digunakan secara langsung.
+Validation set dan test set tidak dipartisi dan tetap berada di server simulasi. Setiap client memperoleh subset training lokal $D_k subset D_"train"$ tanpa pembagian tambahan menjadi local validation set. Pada konfigurasi dengan SMOTE, subset tersebut diteruskan ke modul oversampling lokal sebelum digunakan untuk training. Pada konfigurasi tanpa SMOTE, data lokal digunakan secara langsung.
 
 === Implementasi Modul SMOTE Lokal
 
-Modul SMOTE lokal diimplementasikan menggunakan pustaka imbalanced-learn sesuai
-rancangan pada Subbab 3.3.3. Modul menerima matriks fitur dan label dari partisi
-masing-masing client kemudian melakukan oversampling sebelum data digunakan
-untuk pelatihan model lokal. Proses pembentukan sampel sintetis dilakukan secara
-terpisah pada setiap client tanpa memerlukan penggabungan data mentah antar
-client.
+Modul SMOTE lokal diimplementasikan menggunakan pustaka imbalanced-learn. Modul menerima matriks fitur dan label dari partisi setiap client, lalu melakukan oversampling sebelum data digunakan untuk pelatihan lokal. Parameter yang digunakan sesuai dengan @tab-3-smote. Sebelum oversampling, modul menjalankan pemeriksaan kelayakan sebagaimana dirancang pada Subbab 3.3.3. Apabila salah satu kondisi pelewatan terpenuhi, modul mengembalikan data asli tanpa perubahan.
 
-Konfigurasi SMOTE menggunakan `sampling_strategy` sebesar 0,01 dan `k_neighbors`
-sebesar 5 untuk seluruh dataset. Sebelum menjalankan oversampling, modul
-memeriksa jumlah sampel fraud dan rasio fraud terhadap non-fraud pada partisi
-lokal. Apabila jumlah sampel fraud kurang dari enam, SMOTE dilewati karena
-persyaratan jumlah tetangga tidak terpenuhi. Proses juga dilewati apabila rasio
-kelas telah mencapai atau melampaui target 0,01. Pada kedua kondisi tersebut,
-modul mengembalikan data asli untuk digunakan dalam pelatihan. Pemeriksaan
-jumlah minimum ini memastikan kelayakan eksekusi algoritma tetapi tidak menjamin
-bahwa pola kelas minoritas terwakilkan.
+Setiap pemanggilan modul mencatat jumlah sampel fraud dan non-fraud sebelum oversampling, jumlah sampel sintetis yang dihasilkan, serta status penerapan atau alasan SMOTE dilewati. Modul juga mencatat multiplier sintesis, yaitu rasio jumlah sampel sintetis terhadap jumlah sampel fraud asli. Ukuran ini menunjukkan seberapa besar penambahan data sintetis dibandingkan sampel minoritas yang benar-benar tersedia.
 
-Setiap pemanggilan modul mencatat jumlah sampel fraud dan non-fraud sebelum
-oversampling, jumlah sampel sintetis yang dihasilkan, serta status penerapan
-atau alasan pelewatan SMOTE. Modul juga mencatat multiplier sintesis, yaitu
-rasio jumlah sampel sintetis terhadap jumlah sampel fraud asli. Ukuran ini
-digunakan untuk menunjukkan besarnya penambahan data sintetis relatif terhadap
-sampel minoritas yang tersedia.
-
-Modul dapat dinonaktifkan melalui konfigurasi eksperimen untuk menjalankan
-kondisi tanpa SMOTE. Dalam kondisi tersebut, partisi lokal diteruskan langsung
-ke proses pelatihan tanpa penambahan sampel. Kedua konfigurasi menggunakan
-partisi awal yang sama agar perbandingan performa dapat dikaitkan dengan
-penerapan aturan SMOTE. Validation set dan test set tidak diproses oleh modul
-ini sehingga distribusi kelas pada data evaluasi tetap dipertahankan.
+Modul dapat dinonaktifkan melalui konfigurasi eksperimen untuk menjalankan kondisi tanpa SMOTE. Dalam kondisi tersebut, partisi lokal diteruskan langsung ke training tanpa penambahan sampel.
 
 === Implementasi Pelatihan Model dan Skema Agregasi
 
-Pelatihan federated diimplementasikan menggunakan kerangka kerja Flower. Empat
-skema agregasi pada @tab-3-4 direalisasikan melalui strategi yang disesuaikan
-dengan karakteristik parameter masing-masing model. Komponen client menjalankan
-pelatihan lokal dan mengirimkan hasilnya kepada server sedangkan komponen server
-mengatur agregasi, evaluasi model global, dan penghentian pelatihan. Seluruh
-konfigurasi pelatihan utama menggunakan random seed 42 untuk proses acak,
-seperti pembentukan partisi, pengambilan sampel, dan inisialisasi model. Versi
-pustaka dan konfigurasi eksperimen juga dicatat untuk mendukung
-reproduksibilitas.
+Pelatihan federated diimplementasikan menggunakan kerangka kerja Flower. Empat skema agregasi pada @tab-3-4 direalisasikan melalui strategi yang disesuaikan dengan karakteristik parameter setiap model. Komponen client menjalankan pelatihan lokal dan mengirimkan hasilnya ke server, sedangkan komponen server mengatur agregasi, evaluasi model global, dan penghentian training. Seluruh proses acak, seperti pembentukan partisi, pengambilan sampel, dan inisialisasi model, menggunakan random seed yang sama sebagaimana tercantum pada @tab-3-hp-umum. Versi pustaka dan konfigurasi eksperimen juga dicatat untuk mendukung reproduksibilitas.
 
-Pada LR dan SVM linear, agregasi FedAvg dilakukan terhadap vektor koefisien dan
-bias. LR diimplementasikan menggunakan LogisticRegression dari scikit-learn
-dengan solver lbfgs dan batas optimasi `max_iter` sebesar 1.000. SVM linear
-menggunakan SGDClassifier dengan loss hinge dan lima epoch pelatihan lokal per
-putaran. Setelah pelatihan lokal selesai, parameter dikirimkan ke server dan
-dirata-ratakan dengan bobot berdasarkan ukuran data lokal masing-masing client.
-Parameter global hasil agregasi kemudian digunakan pada putaran berikutnya.
+LR diimplementasikan menggunakan LogisticRegression dari scikit-learn dengan solver lbfgs, sedangkan SVM linear menggunakan SGDClassifier dengan loss hinge. Koefisien dan bias setiap client digabungkan menggunakan FedAvg sesuai rancangan pada Subbab 3.3.4.
 
-GBM diimplementasikan menggunakan HistGradientBoostingClassifier untuk mendukung
-pelatihan pada dataset berukuran besar. Setiap client melatih model pada data
-lokal kemudian dievaluasi menggunakan validation set terpusat. Server memilih
-kandidat dengan AUPRC validasi tertinggi sebagai model global. Skema best-model
-selection ini mengikuti formulasi pada @eq-bestmodel tanpa melakukan perataan
-parameter atau penggabungan struktur pohon antar client.
+GBM diimplementasikan menggunakan HistGradientBoostingClassifier yang mendukung training pada dataset berukuran besar. Server memilih model client dengan AUPRC validasi tertinggi sebagai model global sesuai @eq-bestmodel. Selain memilih model antar client, implementasi GBM juga memilih jumlah iterasi boosting. Setiap model dilatih hingga batas `max_iter`, lalu setiap prefix boosting, yaitu model yang hanya menggunakan $k$ pohon pertama, dievaluasi menggunakan validation set terpusat. Prefix dengan AUPRC tertinggi dipertahankan sebagai model terpilih dengan jumlah iterasi $k^*$ yang tidak melebihi `max_iter`. Seleksi ini dilakukan pada validation set terpusat, bukan melalui early stopping bawaan pustaka yang membentuk holdout tambahan dari data training. Prosedur yang sama diterapkan pada konfigurasi dengan dan tanpa SMOTE sehingga jumlah iterasi terpilih dapat berbeda antar konfigurasi.
 
-Selain seleksi antar client, implementasi GBM melakukan seleksi jumlah iterasi
-boosting. Setiap model dilatih hingga batas `max_iter` sebesar 100. Prediksi
-pada setiap prefix boosting kemudian dievaluasi menggunakan validation set
-terpusat. Prefix dengan AUPRC tertinggi dipertahankan sebagai model terpilih,
-dengan jumlah iterasi $k^* <= 100$. Seleksi prefix menggunakan validation set
-yang sama dengan proses pemilihan model global. Prosedur ini diterapkan pada
-konfigurasi dengan dan tanpa SMOTE agar jumlah iterasi dapat menyesuaikan
-perkembangan performa validasi pada masing-masing konfigurasi.
+FFD diimplementasikan sebagai jaringan 1D CNN, sedangkan BERT menggunakan arsitektur FT-Transformer. Kedua model dilatih secara lokal menggunakan PyTorch, lalu parameternya diagregasi menggunakan accuracy-weighted FedAvg. Bobot setiap client dihitung dari perkalian jumlah sampel training lokal dengan AUPRC lokal, kemudian dinormalisasi terhadap jumlah bobot seluruh client. Apabila SMOTE diterapkan, jumlah sampel yang digunakan adalah jumlah setelah oversampling.
 
-FFD diimplementasikan sebagai jaringan 1D CNN sedangkan BERT menggunakan
-arsitektur Transformer tabular atau FT-Transformer. Kedua model dilatih secara
-lokal menggunakan PyTorch yang kemudian parameter jaringannya diagregasi melalui
-skema accuracy-weighted FedAvg dengan metrik performa yang digunakan dalam
-pembobotan adalah AUPRC. Bobot setiap client dibentuk dari hasil perkalian
-jumlah sampel pelatihan lokal dengan skor AUPRC client kemudian dinormalisasi
-terhadap jumlah bobot seluruh client. Apabila SMOTE diterapkan, ukuran data yang
-digunakan dalam pembobotan adalah jumlah sampel setelah oversampling.
+FedXGBllr diimplementasikan dengan mengacu pada baseline hfedxgboost pada repositori Flower. Pada tahap pertama, setiap client melatih sejumlah pohon XGBoost. Ensemble lokal tersebut kemudian dihimpun menjadi ensemble gabungan berukuran $M times K$, dengan $M$ sebagai jumlah pohon per client dan $K$ sebagai jumlah client. Pada tahap kedua, output ensemble gabungan digunakan oleh jaringan 1D CNN untuk mempelajari bobot kontribusi setiap pohon. Ukuran kernel dan stride CNN ditetapkan sama dengan jumlah pohon per client sehingga setiap langkah konvolusi mencakup seluruh pohon dari satu client. Parameter CNN dilatih secara lokal dan diagregasi menggunakan FedAvg.
 
-FedXGBllr diimplementasikan dengan mengacu pada baseline hfedxgboost pada
-repositori Flower. Tahap pertama melatih 50 pohon XGBoost pada setiap client
-kemudian menghimpun ensemble lokal menjadi ensemble gabungan berukuran
-$M times K$. Dengan 50 pohon dan lima client, ensemble gabungan terdiri dari 250
-pohon. Pada tahap kedua, keluaran ensemble digunakan oleh jaringan 1D CNN untuk
-mempelajari pembobotan kontribusi pohon. Ukuran kernel dan stride ditetapkan
-sebesar 50, sesuai jumlah pohon per-client. Parameter CNN dilatih secara lokal
-dan diagregasi menggunakan FedAvg.
+Batas maksimum putaran setiap model disajikan pada @tab-3-hp-umum. Batas putaran FedXGBllr pada ULB Credit Card dan BAF mengikuti konfigurasi baseline hfedxgboost sehingga berbeda dari model lainnya. Jumlah putaran yang dijalankan dapat lebih kecil daripada batas tersebut apabila kriteria early stopping terpenuhi.
 
-Batas maksimum pelatihan federated ditetapkan sebesar 20 putaran untuk LR, SVM,
-GBM, FFD, dan BERT. FedXGBllr mengikuti konfigurasi per dataset, yaitu 20
-putaran pada PaySim serta 50 putaran pada ULB Credit Card dan BAF. Batas
-tersebut merupakan batas maksimum sedangkan jumlah putaran yang dijalankan
-bergantung pada mekanisme penghentian pelatihan. Model akhir dipilih berdasarkan
-AUPRC validasi terbaik.
+Validation set terpusat digunakan sebagai sumber evaluasi global pada seluruh skema. Pada LR, SVM, FFD, dan BERT, AUPRC validasi digunakan untuk memantau model global dan menentukan early stopping ketika tidak terjadi peningkatan selama sejumlah putaran berturut-turut. Pada GBM, AUPRC validasi digunakan untuk memilih prefix boosting dan model client terbaik. Pada FedXGBllr, AUPRC validasi digunakan untuk memantau training CNN dan menentukan early stopping.
 
-Validation set terpusat digunakan sebagai sumber evaluasi global pada seluruh
-skema. Pada LR, SVM, FFD, dan BERT, AUPRC validasi digunakan untuk memantau
-perkembangan model global dan menentukan penghentian dini ketika tidak terjadi
-peningkatan selama sejumlah putaran berturut-turut. Pada GBM, metrik tersebut
-digunakan untuk memilih prefix boosting dan model kandidat terbaik. Pada
-FedXGBllr, evaluasi digunakan untuk memantau serta memilih model selama
-pelatihan CNN. Penggunaan subset dan metrik validasi yang sama menjaga
-konsistensi evaluasi tetapi perbandingan antar model tetap mencakup perbedaan
-algoritma, arsitektur, dan aturan agregasi.
-
-Konfigurasi hyperparameter ditetapkan melalui pencarian terbatas dan penggunaan
-nilai acuan dari pustaka atau implementasi baseline. Optimasi ekstensif tidak
-dilakukan agar ruang lingkup eksperimen tetap berfokus pada perbandingan
-konfigurasi pelatihan dan agregasi. Konfigurasi umum yang berlaku bagi seluruh
-model disajikan pada @tab-3-hp-umum, sedangkan konfigurasi yang spesifik bagi
-setiap model disajikan pada @tab-3-6.
+Hyperparameter ditetapkan melalui pencarian terbatas serta nilai acuan dari pustaka atau implementasi baseline. Optimasi ekstensif tidak dilakukan agar eksperimen tetap berfokus pada perbandingan konfigurasi training dan agregasi. Konfigurasi umum seluruh model disajikan pada @tab-3-hp-umum, sedangkan konfigurasi khusus setiap model disajikan pada @tab-3-6.
 
 #figure(
   kind: table,
@@ -1930,79 +1550,17 @@ setiap model disajikan pada @tab-3-6.
 
 === Implementasi Modul Evaluasi dan SHAP
 
-Evaluasi dilaksanakan setelah model akhir ditetapkan berdasarkan performa pada
-validation set. Tahap ini mencakup pengukuran performa prediksi dan analisis
-explainability. Seluruh model pada dataset yang sama dievaluasi menggunakan test
-set dan prosedur perhitungan yang seragam agar hasilnya dapat dibandingkan
-secara konsisten.
+Evaluasi dilakukan terhadap model akhir, yaitu model global pada putaran terakhir yang dijalankan. Model yang sama digunakan untuk evaluasi performa dan analisis SHAP. Seluruh model pada dataset yang sama dievaluasi menggunakan test set dan prosedur perhitungan yang seragam.
 
-AUPRC dihitung menggunakan average precision sedangkan F1-score, Precision, dan
-Recall dihitung menggunakan ambang yang menghasilkan F1-score tertinggi pada
-validation set. Recall\@5%FPR dihitung dengan memilih titik pada kurva ROC yang
-memberikan Recall tertinggi selama FPR tidak melebihi 5%. FPR aktual juga
-dilaporkan karena skor prediksi yang tersedia tidak selalu memungkinkan
-pencapaian FPR tepat sebesar 5%. Evaluasi probabilitas dilengkapi dengan Brier
-score, calibration slope, dan calibration-in-the-large pada model yang
-menyediakan keluaran probabilitas. Recall\@5%FPR ditambahkan setelah pelatihan
-utama selesai sehingga pengukurannya dilakukan secara post-hoc. Perhitungan
-menggunakan model akhir yang telah disimpan tanpa melakukan pelatihan ulang.
+Metrik performa dihitung sesuai rancangan pada Subbab 3.3.5. Recall\@5%FPR ditambahkan setelah training seluruh model selesai sehingga dihitung secara post-hoc. Perhitungan tersebut menggunakan model akhir yang telah disimpan tanpa training ulang.
 
-Sebagai analisis pendukung, lingkungan lokal sampel minoritas diperiksa pada
-training set sebelum penerapan SMOTE. Setiap sampel minoritas dikelompokkan
-berdasarkan jumlah sampel minoritas di antara lima tetangga terdekatnya dengan
-mengecualikan sampel itu sendiri. Kategori safe mencakup empat atau lima
-tetangga minoritas, borderline dua atau tiga, rare satu, dan outlier tanpa
-tetangga minoritas di mana pemeriksaan menggunakan jarak Euclidean pada ruang
-fitur hasil preprocessing. Referensi tetangga mencakup training set penuh pada
-ULB dan BAF sedangkan PaySim menggunakan subsampel acak sebanyak 500.000 baris
-untuk membatasi biaya komputasi. Hasilnya digunakan untuk membantu menjelaskan
-karakteristik data dengan tetap mempertimbangkan pengaruh preprocessing dan
-cakupan referensi tetangga.
+Sebagai analisis pendukung, lingkungan lokal sampel minoritas pada training set diperiksa sebelum SMOTE diterapkan. Setiap sampel minoritas dikelompokkan berdasarkan jumlah sampel minoritas di antara lima tetangga terdekatnya, tanpa menghitung sampel itu sendiri. Sampel dengan empat atau lima tetangga minoritas dikategorikan safe, dua atau tiga borderline, satu rare, dan tanpa tetangga minoritas outlier. Secara intuitif, sampel safe berada di tengah kelompok fraud lain, sedangkan sampel outlier dikelilingi oleh transaksi normal. Jarak dihitung menggunakan jarak Euclidean pada ruang fitur hasil preprocessing. Pada ULB Credit Card dan BAF, tetangga dicari pada seluruh training set, sedangkan pada PaySim digunakan subsampel acak sebanyak 500.000 baris karena ukuran datanya yang besar. Hasil analisis ini digunakan untuk membantu menjelaskan karakteristik data dengan tetap mempertimbangkan pengaruh preprocessing dan cakupan tetangga yang digunakan.
 
-Analisis SHAP dilakukan terhadap model akhir menggunakan background lokal dan
-explanation data bersama. Background setiap client terdiri dari 100 sampel yang
-diambil tanpa pengembalian dari data pelatihan lokal setelah penanganan class
-imbalance. Pada KernelSHAP, sampel tersebut diringkas menjadi 10 sentroid
-melalui k-means. Explanation data terdiri dari 500 sampel test set yang sama
-bagi seluruh client dan konfigurasi pada dataset yang sama. Dengan
-mempertahankan model global dan sampel yang dijelaskan, pengukuran utama
-diarahkan untuk mengamati perubahan penjelasan akibat perbedaan distribusi
-referensi lokal. Adapun pemilihan explanation data mengikuti proporsi kelas
-dengan ketentuan sedikitnya satu sampel fraud.
+Analisis SHAP diimplementasikan sesuai rancangan pada Subbab 3.3.5. Background data setiap client diambil tanpa pengembalian dari data training lokal setelah class imbalance handling. Pada KernelSHAP, 100 sampel background tersebut diringkas menjadi 10 sentroid menggunakan k-means. Explanation data diambil sesuai fraud percentage pada test set dengan ketentuan sedikitnya terdapat satu sampel fraud.
 
-LinearSHAP digunakan untuk LR dan SVM linear, sedangkan TreeSHAP dengan mode
-interventional digunakan untuk GBM dan XGBoost. Model yang dijelaskan merupakan
-model akhir yang sama dengan model pada evaluasi performa. FFD, BERT, dan
-FedXGBllr menggunakan KernelSHAP dengan anggaran 500 koalisi serta tanpa seleksi
-fitur otomatis. Pada FedXGBllr, ensemble pohon dan jaringan CNN dijelaskan
-sebagai satu fungsi karena hubungan non-linear pada kepala CNN tidak memungkinkan
-atribusi model gabungan diperoleh hanya melalui penjumlahan berbobot atribusi
-setiap pohon.
+KernelSHAP pada FFD, BERT, dan FedXGBllr dijalankan dengan 500 koalisi, yaitu 500 kombinasi fitur yang dievaluasi untuk mengestimasi nilai SHAP, tanpa seleksi fitur otomatis. Pada FedXGBllr, ensemble pohon dan jaringan CNN dijelaskan sebagai satu fungsi. Hal ini dilakukan karena CNN pada FedXGBllr mengandung fungsi aktivasi ReLU yang bersifat non-linear. Akibatnya, nilai SHAP model gabungan tidak dapat diperoleh hanya dengan menjumlahkan nilai SHAP setiap pohon secara berbobot.
 
-Setiap client menghasilkan vektor feature importance melalui rata-rata nilai
-absolut SHAP pada seluruh explanation data. Pada KernelSHAP, perhitungan diulang
-menggunakan dua seed koalisi dengan model, background, dan explanation data yang
-tetap. Kesepakatan antara kedua pengulangan dalam client digunakan sebagai acuan
-reliabilitas estimator. Sementara itu, perbandingan antar client dilakukan pada
-pengulangan dengan seed yang sama untuk mengendalikan variasi akibat sampling
-koalisi.
-
-Vektor importance selanjutnya dianalisis menggunakan rata-rata importance antar
-client, Spearman rank correlation, Jaccard\@5, dan indeks Kuncheva. Profil
-Kuncheva pada berbagai jumlah fitur teratas digunakan untuk memeriksa apakah
-kesepakatan berubah ketika cakupan fitur diperluas. Korelasi peringkat berbobot
-magnitudo turut dihitung dengan memberikan bobot lebih besar pada fitur yang
-memiliki rerata atribusi absolut lebih tinggi. Seluruh ukuran tersebut digunakan
-secara bersama untuk membedakan kesepakatan mengenai fitur dominan dari
-kesesuaian urutan fitur secara keseluruhan.
-
-Perbandingan kesepakatan dalam client dan antar client dilakukan melalui
-enumerasi seluruh 945 pemasangan dari sepuluh vektor importance yang dihasilkan
-oleh lima client dan dua seed. Nilai p kemudian disesuaikan menggunakan koreksi
-Benjamini--Hochberg sebagaimana dirancang pada Subbab 3.3.5. Interpretasi
-pengujian tetap memperhatikan asumsi exchangeability dan ketergantungan antar
-vektor. Hasil yang tidak signifikan tidak diperlakukan sebagai bukti bahwa
-penjelasan antar client identik.
+Pengulangan KernelSHAP dengan dua seed koalisi, perhitungan ukuran kesepakatan antar client, pengujian berbasis enumerasi perfect matching, dan uji Wilcoxon dijalankan sesuai rancangan pada Subbab 3.3.5.
 
 = HASIL DAN PEMBAHASAN
 
