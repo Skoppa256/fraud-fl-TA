@@ -23,7 +23,7 @@ from evaluation.metrics import (
     baseline_auprc,
     format_recall_at_fpr,
 )
-from torch.utils.data import DataLoader, TensorDataset
+from models.cuda_graphs import EpochTrainer
 
 from models.bert_fraud.model import BertFraudModel
 from evaluation.results_writer import (
@@ -220,25 +220,18 @@ def main() -> None:
     )
     criterion = nn.CrossEntropyLoss()
 
-    train_ds = TensorDataset(
-        torch.from_numpy(x_train.astype(np.float32)),
-        torch.from_numpy(y_train.astype(np.int64)),
-    )
-    loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True)
+    # Same shuffled batches, updates and logged losses as
+    # DataLoader(shuffle=True), bit for bit; on a GPU each step is replayed from
+    # a CUDA graph (models/cuda_graphs.py).
+    trainer = EpochTrainer(model, x_train, y_train, batch_size, optimizer, criterion,
+                           keep_losses=True)
 
     t0 = time.time()
     for epoch in range(1, num_epochs + 1):
-        model.train()
         epoch_loss = 0.0
         n_batches = 0
-        for xb, yb in loader:
-            xb = xb.to(model.device)
-            yb = yb.to(model.device)
-            optimizer.zero_grad()
-            loss = criterion(model(xb), yb)
-            loss.backward()
-            optimizer.step()
-            epoch_loss += float(loss.item())
+        for step_loss in trainer.epoch():
+            epoch_loss += step_loss
             n_batches += 1
         avg_loss = epoch_loss / max(n_batches, 1)
 
@@ -267,6 +260,7 @@ def main() -> None:
 
     train_time = time.time() - t0
 
+    trainer.release()
     val_scores = model.predict_proba(x_val)[:, 1]
     test_scores = model.predict_proba(x_test)[:, 1]
     threshold, v, t = tuned_metrics(y_val, val_scores, y_test, test_scores)

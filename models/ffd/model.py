@@ -92,13 +92,9 @@ class FFDModel(nn.Module):
         large local partition (e.g. ~400k rows) produces multi-GiB conv/FC
         activations; with several Ray client actors sharing one GPU that
         exhausts memory (CUDA OOM). Batching bounds the peak activation size.
+        On a GPU, full chunks replay a CUDA graph; same values, see
+        models/cuda_graphs.py.
         """
-        self.eval()
-        x_all = np.ascontiguousarray(x_np, dtype=np.float32)
-        out = np.empty((x_all.shape[0], 2), dtype=np.float32)
-        with torch.no_grad():
-            for start in range(0, x_all.shape[0], batch_size):
-                xb = torch.from_numpy(x_all[start : start + batch_size]).to(self.device)
-                logits = self.forward(xb)
-                out[start : start + batch_size] = torch.softmax(logits, dim=1).cpu().numpy()
-        return out
+        from models.cuda_graphs import predict_proba
+
+        return predict_proba(self, x_np, batch_size)

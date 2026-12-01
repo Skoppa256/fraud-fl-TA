@@ -51,11 +51,11 @@ untuk membangun model deteksi fraud yang robust.
 
 Federated Learning (FL) muncul sebagai pendekatan alternatif yang memungkinkan
 beberapa pihak melatih model secara kolaboratif tanpa memindahkan data mentah
-dari masing-masing sumber @mcmahan2023fedavg. Dalam pendekatan ini, pelatihan
+dari masing-masing sumber @mcmahan2023fedavg. Dalam pendekatan ini, training
 model dilakukan secara lokal pada setiap client dan hanya parameter atau
 model baru yang dipindahkan ke server pusat untuk diagregasi. Pendekatan
 ini relevan dalam sektor keuangan karena memungkinkan kolaborasi antar institusi
-dengan menghindari perpindahan data mentah selama pelatihan meskipun perpindahan
+dengan menghindari perpindahan data mentah selama training meskipun perpindahan
 parameter atau model tetap memerlukan perhatian terhadap kebocoran informasi
 @kairouz2021. Beberapa studi terkini telah mengeksplorasi penerapan FL dalam
 fraud detection, seperti pendekatan berbasis Graph Neural Network @tang2024
@@ -69,21 +69,21 @@ memiliki karakteristik nasabah, segmentasi pasar, dan profil risiko yang
 berbeda. Heterogenitas data ini terbukti menurunkan performa model FL terutama
 pada algoritma agregasi standar seperti FedAvg @li2021noniid. Kedua, fraud
 detection juga menghadirkan permasalahan class imbalance yang ekstrem di mana
-proporsi transaksi fraud terhadap transaksi normal seringkali kurang dari 1%
+proporsi transaksi fraud terhadap transaksi sah sering kali kurang dari 1%
 @lopezrojas2016paysim. Hal ini menjadi lebih parah dalam implementasi FL karena
 beberapa client mungkin memiliki sangat sedikit atau bahkan tidak memiliki sampel
-kelas minoritas. Ketiga, sebagian besar mekanisme agregasi FL yang sudah ada
+kelas minoritas. Ketiga, sebagian besar paradigma agregasi FL yang sudah ada
 dirancang khusus untuk model berbasis gradient descent, sementara model berbasis
 tree yang justru terbukti unggul untuk data tabular masih kurang terintegrasi
 dalam implementasi FL @grinsztajn2022.
 
 Model berbasis tree, khususnya Extreme Gradient Boosting (XGBoost), telah
 menjadi pilihan utama untuk klasifikasi pada data tabular karena kemampuannya
-menangani missing values, fitur heterogen, dan interaksi non-linear secara
+menangani missing value, fitur heterogen, dan interaksi non-linear secara
 efisien @chen2016xgboost. Karakteristik yang dimiliki model berbasis tree ini
 sangat relevan untuk fraud detection yang umumnya berbasis data transaksional
 terstruktur. Namun, implementasi XGBoost dalam FL mengalami masalah yang
-mendasar di mana pelatihan XGBoost konvensional dalam FL mengharuskan pertukaran
+mendasar di mana training XGBoost konvensional dalam FL mengharuskan pertukaran
 gradient dan hessian per-node. Hal ini mengakibatkan risiko kebocoran privasi
 karena gradient dapat digunakan untuk merekonstruksi data mentah dan juga
 mengakibatkan frekuensi komunikasi yang sangat tinggi bergantung pada kedalaman
@@ -92,11 +92,11 @@ dan jumlah tree @zhu2019deepleakage. Sebagai solusi,
 XGBoost with Learnable Learning Rates), yaitu sebuah kerangka gradient-less yang
 mengagregasi tree ensembles antar client dan mempelajari bobot kontribusi setiap
 pohon melalui one-layer 1D Convolutional Neural Network. Pendekatan ini terbukti
-menurunkan communication overhead hingga 25-700 kali lipat sekaligus
+menurunkan communication overhead hingga 25--700 kali lipat sekaligus
 menghilangkan kebutuhan untuk berbagi gradient.
 
 Meskipun FedXGBllr menawarkan kontribusi yang signifikan sebagai solusi dalam
-implementasi FL untuk fraud detection, evaluasi original FedXGBllr dilakukan
+implementasi FL untuk fraud detection, evaluasi asli FedXGBllr dilakukan
 pada dataset publik berskala umum seperti HIGGS, SUSY, dan a9a yang tidak
 memiliki karakteristik sektor keuangan. Dataset-dataset tersebut tidak memiliki
 class imbalance ekstrem maupun struktur fitur transaksional pada fraud detection
@@ -105,7 +105,7 @@ minoritas di bawah 1% masih belum dieksplorasi. Selain itu, studi lainnya
 seperti #cite(<aljunaid2025>, form: "prose") yang telah menerapkan FL untuk
 fraud detection dengan model konvensional seperti Logistic Regression, Support
 Vector Machine, dan Gradient Boosting Machine dengan agregasi best-model
-selection belum membandingkan dengan kerangka tree-based modern seperti
+selection belum membandingkan dengan kerangka berbasis tree modern seperti
 FedXGBllr.
 
 Selain model parametrik dan model berbasis tree, implementasi model deep
@@ -114,30 +114,28 @@ learning yang digunakan adalah FFD yang menggunakan arsitektur 1D Convolutional
 Neural Network dan model tabular Transformer berbasis FT-Transformer yang disebut
 dengan BERT @gorishniy2021fttransformer.
 Penambahan kedua model tersebut memperluas perbandingan agar mencakup
-karakteristik model linear, model berbasis tree, dan model berbasis deep
+karakteristik model parametrik, model berbasis tree, dan model berbasis deep
 learning dalam menghadapi distribusi data yang heterogen dalam konteks financial
 fraud.
 
 Dalam sektor keuangan, aspek lain yang juga menjadi perhatian adalah
 explainability. Model fraud detection tidak cukup hanya akurat tetapi juga harus
 dapat dijelaskan kepada auditor, regulator, dan juga nasabah @bussmann2021.
-Shapley Additive exPlanations (SHAP) telah menjadi standar interpretasi model ML
+SHapley Additive exPlanations (SHAP) telah menjadi standar interpretasi model ML
 karena dasar game theory yang konsisten @lundberg2017shap. Namun, penerapan SHAP
 pada lingkungan FL menimbulkan pertanyaan terkait stabilitas hasil interpretasi
 antar client ketika model dilatih di bawah kondisi data yang heterogen dan juga
 terkait pengaruh distribusi data antar client pada feature importance yang
 diperoleh.
 #cite(<aljunaid2025>, form: "prose") telah mempertimbangkan XAI pada FL namun
-belum menganalisis secara spesifik pengaruh mekanisme agregasi yang berbeda
-memengaruhi stabilitas interpretasi antar client di bawah heterogenitas data.
+belum menganalisis secara spesifik bagaimana paradigma agregasi yang berbeda memengaruhi stabilitas interpretasi antar client di bawah heterogenitas data.
 
 Berdasarkan penjelasan tersebut, terdapat tiga celah penelitian yang saling
 terkait. Pertama, minimnya eksplorasi model berbasis tree dalam FL untuk
 financial fraud detection khususnya pada kerangka gradient-less seperti
 FedXGBllr. Kedua, belum adanya perbandingan sistematis antara model dengan
-agregasi gradient (LR dan SVM dengan FedAvg), model deep learning dengan
-agregasi accuracy-weighted FedAvg, dan model dengan agregasi tree ensemble
-(FedXGBllr) dalam satu kerangka eksperimen yang terkontrol. Ketiga, belum adanya
+agregasi gradient (LR dan SVM dengan FedAvg), GBM dengan agregasi best-model
+selection, model deep learning dengan agregasi accuracy-weighted FedAvg, dan model dengan tree ensemble aggregation (FedXGBllr) dalam satu kerangka eksperimen yang terkontrol. Ketiga, belum adanya
 analisis mengenai dampak FL pada kondisi Non-IID dan class imbalance ekstrem
 terhadap stabilitas interpretasi SHAP antar client.
 
@@ -150,7 +148,7 @@ Credit Card yang bersifat riil namun dengan fitur yang dianonimkan, serta
 dataset Bank Account Fraud (BAF) @jesus2022baf, yaitu data sintetis yang
 dikembangkan berdasarkan data nyata dengan fitur bermakna sehingga memperkuat
 interpretabilitas. Skenario Non-IID dibentuk melalui partisi Dirichlet untuk
-merefleksikan heterogenitas data antar institusi dan kerangka Flower
+merefleksikan heterogenitas data antar institusi dan kerangka kerja Flower
 @beutel2022flower digunakan sebagai infrastruktur simulasi FL.
 
 == Rumusan Masalah
@@ -163,7 +161,7 @@ pertanyaan penelitian sebagai berikut:
   Vector Machine) dengan agregasi FedAvg, model Gradient Boosting Machine dengan
   agregasi best-model selection, serta model deep learning (FFD berbasis 1D CNN
   dan BERT berbasis tabular Transformer) dengan agregasi accuracy-weighted
-  FedAvg dalam mendeteksi fraud finansial?
+  FedAvg dalam mendeteksi financial fraud?
 + Bagaimana pengaruh heterogenitas distribusi data (IID dan Non-IID) serta
   penanganan class imbalance (SMOTE) terhadap performa model dalam Federated
   Learning?
@@ -178,8 +176,8 @@ Agar penelitian ini terfokus, terarah, dan dapat dipertanggungjawabkan secara
 metodologis, ditetapkan sejumlah batasan masalah sebagai berikut:
 
 + Penelitian ini dibatasi pada deteksi financial fraud dengan paradigma
-  pelatihan cross-silo Federated Learning (FL) yang disimulasikan dengan
-  menggunakan Framework Flower @beutel2022flower. Validation set dan test set
+  training cross-silo Federated Learning (FL) yang disimulasikan dengan
+  menggunakan kerangka kerja Flower @beutel2022flower. Validation set dan test set
   dipertahankan secara terpusat sebagai penyederhanaan simulasi dengan training
   set dipartisikan kepada lima client.
 + Model yang dievaluasi dalam penelitian ini terbatas pada enam algoritma, yaitu
@@ -187,17 +185,16 @@ metodologis, ditetapkan sejumlah batasan masalah sebagai berikut:
   Machine (GBM), Financial Fraud Detection network (FFD), dan tabular
   Transformer (FT-Transformer, dilabeli BERT), serta FedXGBllr
   @ma2023fedxgbllr.
-+ Skema agregasi yang digunakan dalam penelitian ini terbatas pada empat
-  mekanisme, yaitu FedAvg untuk model parametrik (LR, SVM), best-model selection
++ Paradigma agregasi yang digunakan dalam penelitian ini terbatas pada empat paradigma, yaitu FedAvg untuk model parametrik (LR, SVM), best-model selection
   untuk GBM, accuracy-weighted FedAvg untuk model deep learning (FFD, BERT),
   serta tree ensemble aggregation dengan learnable learning rates untuk
   FedXGBllr.
 + Heterogenitas data antar client disimulasikan melalui partisi Dirichlet dengan
-  eksperimen pelatihan utama membandingkan kondisi IID dengan Non-IID pada
+  eksperimen membandingkan kondisi IID dengan Non-IID pada
   $alpha$ = 0,5.
 + Teknik penanganan class imbalance yang dibandingkan sebagai perlakuan
   eksperimen adalah SMOTE (Synthetic Minority Oversampling Technique) dan tanpa
-  SMOTE. SMOTE diterapkan pada data pelatihan masing-masing client untuk
+  SMOTE. SMOTE diterapkan pada data training masing-masing client untuk
   skenario federated secara lokal serta pada training set terpusat untuk
   baseline. Target rasio minoritas terhadap mayoritas ditetapkan sebesar 1:100
   dengan K-Nearest Neighbors $k = 5$.
@@ -216,7 +213,7 @@ tujuan utama yang saling terkait, yaitu:
   Vector Machine) dengan agregasi FedAvg, model Gradient Boosting Machine dengan
   agregasi best-model selection, serta model deep learning (FFD berbasis 1D CNN
   dan BERT berbasis tabular Transformer) dengan agregasi accuracy-weighted
-  FedAvg dalam mendeteksi fraud finansial.
+  FedAvg dalam mendeteksi financial fraud.
 + Menganalisis pengaruh heterogenitas distribusi data (IID dan Non-IID) serta
   penanganan class imbalance (SMOTE) terhadap performa model dalam Federated
   Learning.
@@ -227,7 +224,7 @@ tujuan utama yang saling terkait, yaitu:
 
 == Manfaat
 
-Penelitian ini diharapkan memberikan manfaat baik secara teoritis maupun praktis
+Penelitian ini diharapkan memberikan manfaat baik secara teoretis maupun praktis
 sebagai berikut:
 
 + Memperkaya literatur Federated Learning dengan menyediakan benchmark
@@ -255,7 +252,7 @@ sebagai berikut:
 === Deteksi Financial Fraud Berbasis Machine Learning dan Deep Learning Terpusat
 
 Penelitian deteksi fraud secara terpusat telah berkembang pesat selama satu
-dekade terakhir yang terpusat pada arsitektur deep
+dekade terakhir yang berfokus pada arsitektur deep
 learning. #cite(<sharma2022>, form: "prose") mengembangkan pendekatan credit
 card fraud detection berbasis Auto-Encoder yang digabungkan dengan klasifikasi
 deep neural network. Auto-encoder digunakan untuk mempelajari representasi
@@ -317,17 +314,17 @@ terbaik dan integrasi SHAP berhasil memberikan transparansi terhadap keputusan
 model. Meskipun pendekatan ini telah memperkenalkan dimensi explainability ke
 dalam FL, penelitian tersebut belum membandingkan hasilnya dengan model FL
 berbasis tree yang lebih modern seperti FedXGBllr dan belum mengkaji secara
-spesifik bagaimana skema agregasi yang berbeda memengaruhi stabilitas
+spesifik bagaimana paradigma agregasi yang berbeda memengaruhi stabilitas
 interpretasi SHAP di bawah kondisi Non-IID.
 
 === Integrasi Model Berbasis Tree ke dalam Kerangka Federated Learning
 
 Eksplorasi model berbasis tree dalam paradigma FL relatif terbatas dibandingkan
 model berbasis gradient. Hal ini disebabkan oleh karakteristik struktur pohon
-yang dapat berbeda antar client sehingga skema agregasi standar seperti FedAvg
+yang dapat berbeda antar client sehingga paradigma agregasi standar seperti FedAvg
 tidak dapat diterapkan secara langsung pada struktur
 tersebut. #cite(<ma2023fedxgbllr>, form: "prose") mengusulkan FedXGBllr
-(Federated XGBoost with Learnable Learning Rates), sebuah kerangka pelatihan
+(Federated XGBoost with Learnable Learning Rates), sebuah kerangka training
 XGBoost secara federated dalam horizontal setting yang tidak bergantung pada
 pertukaran gradient dan hessian antar client. Setiap client melatih tree
 ensemble secara lokal kemudian server mengagregasi seluruh tree ensemble dan
@@ -343,11 +340,11 @@ bekerja atas representasi output pohon dan bukan atas urutan transaksi nasabah.
 Pendekatan ini memungkinkan penggabungan informasi dari tree ensemble lokal
 tanpa merata-ratakan struktur pohon secara langsung @ma2023fedxgbllr.
 
-Walaupun demikian, evaluasi original FedXGBllr dilakukan pada dataset publik
+Walaupun demikian, evaluasi asli FedXGBllr dilakukan pada dataset publik
 berskala umum seperti HIGGS, SUSY, dan a9a yang tidak merefleksikan
 karakteristik domain finansial. Dataset-dataset tersebut tidak memiliki class
 imbalance ekstrem maupun struktur fitur transaksional yang khas pada deteksi
-fraud. Selain itu, evaluasi original menggunakan partisi data yang seimbang dan
+fraud. Selain itu, evaluasi asli menggunakan partisi data yang seimbang dan
 tidak menguji performa pada skenario Non-IID. Aspek explainability model juga
 belum dieksplorasi dalam penelitian #cite(<ma2023fedxgbllr>, form: "prose")
 di mana FedXGBllr memiliki potensi interpretasi melalui struktur pohon yang
@@ -361,8 +358,7 @@ yang terdampak. #cite(<doshivelez2017>, form: "prose") memberikan fondasi
 konseptual mengenai pentingnya interpretable machine learning dengan
 mengusulkan kerangka evaluasi yang sistematis untuk mengukur kualitas
 interpretasi. Mereka menekankan bahwa interpretabilitas tidak hanya bermanfaat
-untuk transparansi, tetapi juga untuk identifikasi bias, validasi domain
-pengetahuan, serta peningkatan kepercayaan pengguna terhadap sistem berbasis
+untuk transparansi, tetapi juga untuk identifikasi bias, validasi pengetahuan domain, serta peningkatan kepercayaan pengguna terhadap sistem berbasis
 ML.
 
 #cite(<bussmann2021>, form: "prose") mengaplikasikan kerangka tersebut pada
@@ -370,7 +366,7 @@ manajemen risiko kredit dengan memanfaatkan SHAP (SHapley Additive
 exPlanations) untuk menjelaskan keputusan model XGBoost. Hasil penelitian
 mereka menunjukkan bahwa SHAP mampu memberikan feature importance yang
 konsisten dan dapat diaudit sehingga cocok untuk diadopsi pada domain
-finansial. Penelitian ini menjadi pijakan penting bahwa kombinasi model
+finansial. Penelitian tersebut menjadi pijakan penting bahwa kombinasi model
 berbasis tree dengan SHAP merupakan pasangan yang efektif untuk skenario
 keuangan.
 
@@ -417,19 +413,19 @@ riset yang menjadi dasar penelitian ini.
     [Credit Card Fraud Detection Using Federated Learning Techniques],
     [FL dengan model konvensional + FedAvg],
     [Mendemonstrasikan kelayakan FL untuk deteksi fraud dengan performa sebanding pelatihan terpusat],
-    [Belum mempertimbangkan distribusi Non-IID dan class imbalance ekstrem; belum mengeksplorasi model tree-based; tidak ada analisis XAI],
+    [Belum mempertimbangkan distribusi Non-IID dan class imbalance ekstrem; belum mengeksplorasi model berbasis tree; tidak ada analisis XAI],
 
     [4], [#cite(<venkatakrishna2024>, form: "prose")],
     [Deep Learning-based Credit Card Fraud Detection in Federated Learning],
     [Deep learning + FedAvg],
     [Mengintegrasikan deep learning ke dalam FL untuk meningkatkan akurasi deteksi],
-    [Mewarisi keterbatasan interpretabilitas deep learning; belum membandingkan dengan model tree-based; tidak menguji robustness terhadap Non-IID],
+    [Mewarisi keterbatasan interpretabilitas deep learning; belum membandingkan dengan model berbasis tree; tidak menguji robustness terhadap Non-IID],
 
     [5], [#cite(<tang2024>, form: "prose")],
     [Credit Card Fraud Detection Based on Federated Graph Learning],
     [Federated GNN dengan agregasi berbasis gradient],
     [Pendekatan berbasis graf efektif menangkap pola fraud relasional],
-    [Kompleksitas komputasi tinggi; tetap berbasis agregasi gradient; belum mengeksplorasi model tree; tanpa analisis stabilitas XAI antar client],
+    [Kompleksitas komputasi tinggi; tetap berbasis agregasi gradient; belum mengeksplorasi model berbasis tree; tanpa analisis stabilitas XAI antar client],
 
     [6], [#cite(<aljunaid2025>, form: "prose")],
     [Secure and Transparent Banking: Explainable AI-Driven FL for Financial Fraud Detection],
@@ -441,7 +437,7 @@ riset yang menjadi dasar penelitian ini.
     [Gradient-less Federated Gradient Boosting Trees with Learnable Learning Rates (FedXGBllr)],
     [Tree ensemble aggregation + learnable learning rates via 1D CNN, gradient-less],
     [Performa setara state-of-the-art dengan komunikasi 25–700× lebih efisien; menghilangkan kebutuhan berbagi gradient],
-    [Evaluasi pada dataset publik umum (HIGGS, SUSY, a9a); belum diuji pada konteks fraud finansial dengan class imbalance ekstrem dan Non-IID Dirichlet; tidak ada analisis explainability],
+    [Evaluasi pada dataset publik umum (HIGGS, SUSY, a9a); belum diuji pada konteks financial fraud dengan class imbalance ekstrem dan Non-IID Dirichlet; tidak ada analisis explainability],
 
     [8], [#cite(<doshivelez2017>, form: "prose")],
     [Towards a Rigorous Science of Interpretable Machine Learning],
@@ -452,7 +448,7 @@ riset yang menjadi dasar penelitian ini.
     [9], [#cite(<bussmann2021>, form: "prose")],
     [Explainable Machine Learning in Credit Risk Management],
     [XGBoost terpusat + SHAP pada manajemen risiko kredit],
-    [SHAP konsisten dan dapat diaudit untuk model tree-based pada domain finansial],
+    [SHAP konsisten dan dapat diaudit untuk model berbasis tree pada domain finansial],
     [Paradigma terpusat; tidak mengkaji bagaimana skema federated memengaruhi stabilitas SHAP],
   ),
   caption: [Rangkuman Hasil Penelitian Terdahulu],
@@ -469,7 +465,7 @@ keuangan @hilal2022. Bentuk fraud yang umum meliputi penyalahgunaan kartu
 kredit, money laundering, identity theft, dan transaksi yang mencurigakan.
 Karakteristik utama yang membedakan deteksi fraud dari permasalahan klasifikasi
 lainnya adalah ketidakseimbangan kelas yang ekstrem (extreme class imbalance) di
-mana proporsi transaksi fraud terhadap transaksi normal seringkali kurang dari
+mana proporsi transaksi fraud terhadap transaksi sah sering kali kurang dari
 1%.
 
 Pendekatan deteksi fraud secara umum dapat dikelompokkan menjadi tiga kategori.
@@ -486,10 +482,10 @@ pada data tabular finansial.
 
 Federated Learning (FL) adalah paradigma pembelajaran mesin terdistribusi yang
 memungkinkan beberapa pihak (client) melatih model bersama tanpa memindahkan
-data mentah dari masing-masing pemiliknya @mcmahan2023fedavg. Pelatihan
+data mentah dari masing-masing pemiliknya @mcmahan2023fedavg. Training
 dilakukan secara lokal di setiap client, dan hanya parameter atau pembaruan
 model yang dikomunikasikan ke server pusat untuk diagregasi menjadi model
-global. Mekanisme tersebut membatasi perpindahan data mentah selama pelatihan,
+global. Mekanisme tersebut membatasi perpindahan data mentah selama training,
 meskipun pertukaran parameter atau model tidak dengan sendirinya memberikan
 jaminan privasi terhadap seluruh bentuk serangan.
 
@@ -510,8 +506,8 @@ Berdasarkan skala dan jumlah client, FL juga dibedakan menjadi cross-device FL
 (jutaan perangkat seperti telepon genggam) dan cross-silo FL (puluhan organisasi
 seperti bank atau rumah sakit). Penelitian ini berada pada konteks cross-silo FL
 dengan asumsi honest-but-curious clients, yaitu client mengikuti protokol
-pelatihan dengan jujur namun mungkin mencoba menyimpulkan informasi dari pesan
-yang diterima. Proses pelatihan FL secara umum mengikuti empat tahapan iteratif
+training dengan jujur namun mungkin mencoba menyimpulkan informasi dari pesan
+yang diterima. Proses training FL secara umum mengikuti empat tahapan iteratif
 @kairouz2021:
 
 + Inisialisasi: Server menginisialisasi model global $w_0$ dan
@@ -521,12 +517,12 @@ yang diterima. Proses pelatihan FL secara umum mengikuti empat tahapan iteratif
 + Agregasi: Client mengirimkan parameter atau pembaruan model ke server, yang
   kemudian mengagregasi seluruh kontribusi menjadi model global $w_(t+1)$.
 + Iterasi: Model global terbaru dikirim kembali ke client untuk putaran
-  berikutnya hingga konvergensi tercapai atau jumlah putaran maksimum terpenuhi.
+  berikutnya hingga convergence tercapai atau jumlah putaran maksimum terpenuhi.
 
 Adapun Federated Averaging (FedAvg) yang diperkenalkan oleh
 #cite(<mcmahan2023fedavg>, form: "prose") merupakan algoritma agregasi paling
 fundamental dalam FL. FedAvg melakukan rata-rata berbobot terhadap parameter
-model dari seluruh client berdasarkan ukuran data lokal masing- masing,
+model dari seluruh client berdasarkan ukuran data lokal masing-masing,
 sebagaimana dirumuskan pada @eq-fedavg:
 
 $ w_(t+1) = sum_(k=1)^K n_k / n w_t^k $ <eq-fedavg>
@@ -534,27 +530,27 @@ $ w_(t+1) = sum_(k=1)^K n_k / n w_t^k $ <eq-fedavg>
 dengan $w_(t+1)$ sebagai parameter global pada putaran ke-$(t + 1)$, $K$ sebagai
 jumlah client, $n_k$ sebagai jumlah sampel pada client ke-$k$, $n = sum n_k$
 sebagai total sampel, dan $w_t^k$ sebagai parameter lokal client ke-$k$ pada
-putaran ke-$t$. FedAvg cocok untuk model parametrik yang dilatih dengan gradient
-descent seperti Logistic Regression dan Support Vector Machine namun tidak dapat
+putaran ke-$t$. FedAvg cocok untuk model parametrik yang dilatih dengan optimasi
+berbasis gradient seperti Logistic Regression dan Support Vector Machine namun tidak dapat
 diterapkan secara natural untuk model berbasis tree karena struktur pohon tidak
 dapat dirata-ratakan secara element-wise.
 
 Untuk model yang tidak kompatibel dengan agregasi berbobot seperti FedAvg,
 #cite(<aljunaid2025>, form: "prose") memperkenalkan skema best-model selection
-yang merumuskan agregasi sebagai pemilihan model dengan kinerja terbaik di
+yang merumuskan agregasi sebagai pemilihan model dengan performa terbaik di
 antara seluruh client, sebagaimana dirumuskan pada @eq-bestmodel:
 
 $ W^* = op("arg max", limits: #true)_(W_i) A(W_i, V_i) $ <eq-bestmodel>
 
 dengan $W^*$ sebagai bobot model global terpilih, $W_i$ sebagai bobot model dari
-client ke-$i$, $A(dot)$ sebagai fungsi evaluasi kinerja (misalnya akurasi atau
+client ke-$i$, $A(dot)$ sebagai fungsi evaluasi performa (misalnya akurasi atau
 AUPRC), dan $V_i$ sebagai validation set. Skema ini cocok untuk model Gradient
 Boosting Machine (GBM) yang strukturnya tidak dapat dirata-ratakan dengan
 trade-off berupa penyederhanaan agregasi dan potensi kehilangan informasi dari
 client yang tidak terpilih.
 
 Selain ukuran data lokal, kontribusi client dalam agregasi dapat juga
-mempertimbangkan kinerja model lokal. Pada varian accuracy-weighted FedAvg yang
+mempertimbangkan performa model lokal. Pada varian accuracy-weighted FedAvg yang
 digunakan dalam penelitian ini, AUPRC lokal digunakan sebagai komponen
 pembobotan bersama ukuran data client. Dengan demikian, istilah accuracy-weighted
 pada nama skema tidak merujuk pada penggunaan metrik accuracy sebagai bobot.
@@ -562,7 +558,7 @@ Penyesuaian ini relevan pada data dengan class imbalance karena accuracy yang
 tinggi masih dapat diperoleh oleh model yang gagal mendeteksi kelas fraud.
 
 Perbandingan antar paradigma agregasi juga perlu mempertimbangkan model yang
-digunakan. FedAvg, best-model selection, dan agregasi tree ensemble diterapkan
+digunakan. FedAvg, best-model selection, dan tree ensemble aggregation diterapkan
 pada struktur model yang berbeda. Maka dari itu, perbedaan performa antar
 kelompok dalam penelitian ini menggambarkan konfigurasi model dan agregasinya
 secara bersamaan sehingga tidak seluruhnya dapat diatribusikan pada paradigma
@@ -571,17 +567,17 @@ agregasi saja.
 === Model Parametrik (Gradient-Based)
 
 Logistic Regression adalah model klasifikasi linear yang memodelkan probabilitas
-keluaran biner menggunakan fungsi sigmoid. Model ini bekerja dengan mempelajari
+output biner menggunakan fungsi sigmoid. Model ini bekerja dengan mempelajari
 sebuah vektor bobot $w$ yang merepresentasikan pengaruh setiap fitur terhadap
-kemungkinan kelas tertentu. Hasil kombinasi linear antara fitur masukan dan
+kemungkinan kelas tertentu. Hasil kombinasi linear antara fitur input dan
 bobot kemudian ditransformasikan oleh fungsi sigmoid agar menghasilkan
 probabilitas pada rentang 0 hingga 1.
 
-Pelatihan LR dilakukan dengan meminimalkan binary cross-entropy loss dan
+Training LR dilakukan dengan meminimalkan binary cross-entropy loss dan
 parameternya berupa vektor koefisien serta bias sehingga kompatibel dengan
 agregasi FedAvg. Implementasi penelitian ini menggunakan solver lbfgs yang
 merupakan metode quasi-Newton bermemori terbatas dan bukan gradient descent.
-Keluaran pelatihannya tetap berupa koefisien linear yang dapat dirata-ratakan
+Output training-nya tetap berupa koefisien linear yang dapat dirata-ratakan
 antar client. Keunggulan utama LR adalah interpretabilitas koefisien yang
 langsung menunjukkan arah dan besarnya pengaruh setiap fitur. Namun, LR memiliki
 keterbatasan dalam menangkap interaksi non-linear antar fitur sehingga kurang
@@ -593,7 +589,7 @@ hyperplane pemisah optimal dengan margin maksimum antara dua kelas
 sejauh mungkin dari titik-titik data terdekat di kedua kelas, sehingga model
 lebih robust terhadap data baru.
 
-Pada pelatihan SVM, terdapat parameter regularisasi yang mengontrol trade-off
+Pada training SVM, terdapat parameter regularisasi yang mengontrol trade-off
 antara lebar margin dan toleransi terhadap kesalahan klasifikasi. Untuk data
 yang tidak dapat dipisahkan secara linear, SVM dapat diperluas dengan kernel
 trick yang memetakan data ke ruang berdimensi lebih tinggi. Pada konteks
@@ -607,12 +603,12 @@ keputusan secara aditif dan berurutan dengan setiap pohon dilatih untuk
 memperbaiki kesalahan pohon sebelumnya. Prediksi akhir model adalah jumlah
 berbobot dari prediksi seluruh pohon dalam ensemble dengan kontribusi setiap
 pohon dikontrol oleh learning rate. Mekanisme ini memungkinkan GBM membangun
-model yang kuat dari banyak weak learner berupa pohon- pohon dangkal.
+model yang kuat dari banyak weak learner berupa pohon-pohon dangkal.
 
-GBM unggul dalam menangani fitur heterogen, interaksi non-linear, dan nilai
-missing sehingga sangat cocok untuk data tabular transaksional. Namun, struktur
+GBM unggul dalam menangani fitur heterogen, interaksi non-linear, dan missing
+value sehingga sangat cocok untuk data tabular transaksional. Namun, struktur
 pohonnya yang berupa urutan kondisi percabangan tidak dapat dirata-ratakan
-secara langsung sehingga GBM memerlukan skema agregasi alternatif seperti
+secara langsung sehingga GBM memerlukan paradigma agregasi alternatif seperti
 best-model selection dalam konteks FL.
 
 Extreme Gradient Boosting (XGBoost) merupakan implementasi GBM yang dioptimalkan
@@ -629,20 +625,20 @@ efisien namun sekaligus menjadi tantangan utama saat hendak diintegrasikan ke
 dalam FL karena dalam skema federated tradisional, client harus saling bertukar
 informasi turunan tersebut, yang berimplikasi pada frekuensi komunikasi yang
 sangat tinggi dan potensi kebocoran privasi karena informasi turunan dapat
-dieksploitasi untuk merekonstruksi data pelatihan @zhu2019deepleakage.
+dieksploitasi untuk merekonstruksi data training @zhu2019deepleakage.
 
 FedXGBllr yang diusulkan oleh #cite(<ma2023fedxgbllr>, form: "prose") merupakan
 kerangka horizontal federated XGBoost yang dirancang untuk mengatasi
 keterbatasan XGBoost konvensional dalam FL. Inovasi utamanya terletak pada sifat
-gradient-less di mana client tidak perlu bertukar informasi turunan apapun
+gradient-less di mana client tidak perlu bertukar informasi turunan apa pun
 melainkan hanya mengirimkan tree ensemble yang sudah jadi.
 
 #figure(
   image("resources/fig-2-2-fedxgbllr-architecture.jpg"),
-  caption: [Arsitektur FedXGBllr. Sumber: #cite(<ma2023fedxgbllr>, form: "prose"). (a) tahap agregasi tree ensemble dari seluruh client dan (b) struktur one-layer 1D CNN untuk mempelajari learning rate setiap pohon.],
+  caption: [Arsitektur FedXGBllr. Sumber: #cite(<ma2023fedxgbllr>, form: "prose"). (a) tahap tree ensemble aggregation dari seluruh client dan (b) struktur one-layer 1D CNN untuk mempelajari learning rate setiap pohon.],
 ) <fig-2-2>
 
-Mekanismenya terdiri dari dua tahap utama. Tahap pertama, setiap client melatih
+Mekanismenya terdiri atas dua tahap utama. Tahap pertama, setiap client melatih
 XGBoost tree ensemble lokal menggunakan datanya sendiri kemudian mengirimkan
 seluruh tree ensemble tersebut ke server. Server lalu menggabungkan seluruh tree
 ensemble dari semua client menjadi satu kumpulan pohon agregat yang besar.
@@ -661,12 +657,12 @@ sebagai jaminan bahwa model yang dipertukarkan bebas dari seluruh risiko
 kebocoran informasi. Selain itu, jumlah putaran komunikasi tidak bergantung pada
 kedalaman atau jumlah pohon sehingga communication overhead berkurang secara
 signifikan hingga 25--700 kali lebih efisien dibandingkan metode FL berbasis
-tree sebelumnya seperti SimFL.
+tree sebelumnya.
 
 === Model Deep Learning
 
 Model deep learning mempelajari representasi fitur melalui beberapa lapisan
-transformasi non-linear. Pada data tabular, struktur masukan tersebut berbeda
+transformasi non-linear. Pada data tabular, struktur input tersebut berbeda
 dari citra maupun teks karena setiap kolom dapat memiliki arti dan skala yang
 berbeda. Oleh karena itu, arsitektur model perlu disesuaikan dengan bentuk fitur
 yang digunakan dalam penelitian.
@@ -676,7 +672,7 @@ Operasi konvolusi diterapkan pada representasi fitur transaksi untuk membentuk
 pola yang kemudian digunakan dalam klasifikasi fraud. Penggunaan konvolusi satu
 dimensi tersebut tidak menunjukkan bahwa penelitian memodelkan urutan waktu
 transaksi. Prediksi tetap diberikan pada setiap baris data tabular yang menjadi
-masukan model.
+input model.
 
 Adapun model yang diberi nama BERT pada eksperimen merupakan tabular Transformer
 berbasis FT-Transformer dan bukan model bahasa BERT yang dilatih pada dataset
@@ -693,7 +689,7 @@ identically distributed (Non-IID) yang berarti setiap client memiliki distribusi
 data yang berbeda. Kondisi ini mencerminkan situasi nyata pada institusi
 keuangan di mana setiap bank memiliki segmentasi nasabah, profil risiko, dan pola
 transaksi yang khas. Heterogenitas data antar client terbukti menurunkan
-performa konvergensi model FL terutama pada algoritma agregasi seperti FedAvg
+performa dan convergence model FL terutama pada algoritma agregasi seperti FedAvg
 yang mengasumsikan distribusi data relatif seragam @li2021noniid.
 
 Untuk mensimulasikan kondisi Non-IID secara terkontrol dan dapat direplikasi,
@@ -748,8 +744,7 @@ tingkat tumpang tindih kelas yang berbeda sehingga separabilitas kelasnya juga
 berbeda.
 #cite(<napierala2016types>, form: "prose") membedakan sampel minoritas menjadi
 safe, borderline, rare, dan outlier berdasarkan lingkungan lokalnya. Tipologi
-ini digunakan untuk memeriksa struktur kesulitan data yang tidak terlihat dari
-prevalensi kelas saja: kelas minoritas yang didominasi kategori rare dan outlier
+ini digunakan untuk memeriksa struktur kesulitan data yang tidak terlihat dari rasio kelas saja: kelas minoritas yang didominasi kategori rare dan outlier
 memiliki dukungan lokal yang terbatas sehingga tidak membentuk pola yang
 bermakna meskipun jumlah sampelnya besar. Interpretasi tipologi tersebut
 bergantung pada representasi fitur dan ukuran jarak yang digunakan sehingga
@@ -775,8 +770,7 @@ telah terwakili secara memadai.
 Pada konteks imbalanced classification, metrik accuracy tidak dapat diandalkan
 karena bias terhadap kelas mayoritas. Penelitian ini menggunakan AUPRC sebagai
 metrik utama, disertai Recall\@5%FPR untuk mengukur kemampuan deteksi pada batas
-false positive rate tertentu. Precision, Recall, dan F1-score digunakan sebagai
-metrik pelengkap @saito2015.
+false positive rate tertentu.
 
 Confusion Matrix. Matriks ini menyajikan empat komponen dasar evaluasi: True
 Positive (TP), True Negative (TN), False Positive (FP), dan False Negative (FN),
@@ -826,31 +820,15 @@ kesalahan deteksi terhadap transaksi sah dibatasi. Oleh karena itu,
 Recall\@5%FPR digunakan sebagai metrik pelengkap untuk membandingkan kemampuan
 deteksi model pada kondisi operasional yang lebih spesifik.
 
-Kalibrasi menunjukkan kesesuaian antara probabilitas yang diprediksi model dan
-frekuensi kejadian yang sebenarnya. Sebagai contoh, pada kumpulan transaksi
-dengan prediksi probabilitas fraud sekitar 20%, model yang terkalibrasi akan
-menunjukkan proporsi fraud aktual sekitar 20%. Keluaran berupa probabilitas
-belum tentu terkalibrasi sehingga aspek ini perlu dievaluasi tersendiri. Brier
-score mengukur rata-rata kuadrat selisih antara probabilitas prediksi dan label
-aktual,dengan nilai yang lebih rendah menunjukkan kesalahan prediksi
-probabilitas yang lebih kecil. Namun, metrik ini turut dipengaruhi kemampuan
-diskriminasi model sehingga bukan ukuran kalibrasi semata. Evaluasi dapat
-dilengkapi dengan calibration slope dan calibration-in-the-large
-@vancalster2016hierarchy. Slope memiliki nilai ideal 1, nilai di bawah 1
-menunjukkan prediksi yang terlalu ekstrem, sedangkan nilai di atas 1 menunjukkan
-prediksi yang kurang bervariasi. Calibration-in-the-large memiliki nilai ideal 0,
-dengan nilai negatif menunjukkan kecenderungan probabilitas terlalu tinggi dan
-nilai positif menunjukkan kecenderungan probabilitas terlalu rendah.
-
 Ambang klasifikasi merupakan batas skor yang digunakan untuk menentukan apakah
 suatu transaksi dikategorikan sebagai fraud. Perubahan ambang dapat mengubah
 Precision, Recall, dan F1-score meskipun skor prediksi model tetap sama.
-Penurunan ambang memungkinkan lebih banyak fraud terdeteksi,tetapi juga dapat
+Penurunan ambang memungkinkan lebih banyak fraud terdeteksi, tetapi juga dapat
 meningkatkan jumlah transaksi sah yang keliru ditandai. Sebaliknya, AUPRC
 merangkum kurva Precision-Recall pada berbagai ambang sehingga tidak bergantung
 pada pemilihan satu ambang tertentu. Oleh karena itu, evaluasi perlu membedakan
-kemampuan model dalam mengurutkan transaksi berdasarkan risiko, ketepatan
-probabilitas yang dihasilkan, dan hasil klasifikasi pada ambang yang dipilih.
+kemampuan model dalam mengurutkan transaksi berdasarkan risiko dan hasil
+klasifikasi pada ambang yang dipilih.
 
 === Explainable Artificial Intelligence (XAI) dan SHAP
 
@@ -876,14 +854,14 @@ $ phi_j = sum_(S subset.eq F without {j}) (|S|! (|F| - |S| - 1)!) / (|F|!) [f_x 
 dengan $F$ sebagai himpunan seluruh fitur, $S$ sebagai subset fitur tanpa fitur
 $j$, dan $f_x (S)$ sebagai nilai prediksi ketika fitur dalam $S$ dipertahankan
 serta fitur lainnya diperlakukan menurut distribusi referensi. Distribusi
-referensi tersebut disebut background distribution. Pemilihannya memengaruhi
+referensi tersebut disebut background data. Pemilihannya memengaruhi
 nilai dasar dan kontribusi fitur sehingga penjelasan SHAP selalu perlu dibaca
 dalam hubungannya dengan referensi yang digunakan.
 
 Komputasi SHAP memerlukan dua himpunan data yang berbeda peran. Yang pertama
-adalah background distribution, yaitu sampel referensi yang digunakan untuk
+adalah background data, yaitu sampel referensi yang digunakan untuk
 mengaproksimasi nilai model $E[f(z)]$ ketika subset fitur tertentu diasumsikan
-tidak teramati. Background distribution secara konseptual merepresentasikan
+tidak teramati. Background data secara konseptual merepresentasikan
 distribusi data "normal" yang menjadi acuan baseline interpretasi. Yang kedua
 adalah explanation data, yaitu himpunan sampel yang akan dijelaskan kontribusi
 fiturnya melalui Shapley values $phi_j$. Pemilihan kedua himpunan ini
@@ -892,12 +870,11 @@ menghasilkan baseline yang bias sedangkan explanation data yang berbeda antar
 konteks evaluasi membuat hasil interpretasi sulit dibandingkan secara langsung.
 
 Properti local accuracy pada SHAP menyatakan bahwa jumlah kontribusi fitur dan
-nilai dasar menghasilkan kembali keluaran model yang dijelaskan. Namun,
+nilai dasar menghasilkan kembali output model yang dijelaskan. Namun,
 pemenuhan hubungan penjumlahan tersebut saja belum membuktikan bahwa seluruh
-kontribusi fitur telah dihitung secara eksak. Dua himpunan atribusi yang berbeda
-masih dapat menghasilkan jumlah yang sama. Pemeriksaan penjelasan karena itu
-perlu mempertimbangkan jenis explainer dan variasi estimasinya. Contoh penyajian
-atribusi SHAP dalam bentuk summary plot ditunjukkan pada @fig-2-5.
+kontribusi fitur telah dihitung secara eksak. Dua himpunan nilai SHAP yang berbeda
+masih dapat menghasilkan jumlah yang sama. Oleh karena itu, pemeriksaan penjelasan perlu mempertimbangkan jenis explainer dan variasi estimasinya. Contoh penyajian
+nilai SHAP dalam bentuk summary plot ditunjukkan pada @fig-2-5.
 
 #figure(
   image("resources/fig-2-5-shap-summary-plot.jpg"),
@@ -905,10 +882,10 @@ atribusi SHAP dalam bentuk summary plot ditunjukkan pada @fig-2-5.
 ) <fig-2-5>
 
 LinearSHAP digunakan untuk model linear sedangkan TreeSHAP memanfaatkan struktur
-model berbasis pohon. Algoritma TreeSHAP diperkenalkan oleh
+model berbasis tree. Algoritma TreeSHAP diperkenalkan oleh
 #cite(<lundberg2019treeshap>, form: "prose") dan menghitung Shapley value pada
 model pohon dalam waktu polinomial. Keduanya memberikan pengukuran deterministik
-untuk model, masukan, dan referensi yang tetap. Adapun KernelSHAP digunakan
+untuk model, input, dan referensi yang tetap. Adapun KernelSHAP digunakan
 karena penjelasan diberikan terhadap keseluruhan fungsi prediksi model.
 KernelSHAP menggunakan regresi berbobot atas koalisi fitur dan dapat melibatkan
 pengambilan sampel koalisi ketika seluruh kombinasi tidak dienumerasi.
@@ -916,7 +893,7 @@ pengambilan sampel koalisi ketika seluruh kombinasi tidak dienumerasi.
 Pada penjelasan linear interventional, kontribusi fitur mengikuti hubungan
 $phi_j (x) = w_j (x_j - mu_j)$ dengan $w_j$ sebagai koefisien model dan $mu_j$
 sebagai rata-rata fitur pada background. Dengan demikian, perubahan rata-rata
-background dapat mengubah atribusi meskipun koefisien model tetap. Adapun pada
+background dapat mengubah nilai SHAP meskipun koefisien model tetap. Adapun pada
 model non-linear, perubahan bentuk distribusi background juga dapat memengaruhi
 penjelasan. Perbedaan tersebut perlu dipertimbangkan ketika membandingkan
 stabilitas antar keluarga model.
@@ -940,9 +917,8 @@ tidak setara antar client. Sebagai ilustrasi, suatu client yang memiliki
 proporsi transaksi fraud lebih tinggi dapat menghasilkan nilai SHAP yang lebih
 besar pada fitur tertentu dibandingkan client lain padahal urutan kepentingan
 fitur antar keduanya bisa jadi serupa. Untuk menetralkan perbedaan skala semacam
-ini, literatur interpretable machine learning merekomendasikan penggunaan metrik
-berbasis peringkat (rank-based metrics) yang bekerja pada urutan kepentingan
-fitur dan bukan pada nilai absolutnya @doshivelez2017.
+ini, penelitian ini menggunakan metrik berbasis peringkat (rank-based metrics)
+yang bekerja pada urutan kepentingan fitur dan bukan pada nilai absolutnya.
 
 Konsistensi peringkat fitur diukur menggunakan korelasi Spearman, yaitu korelasi
 antara peringkat dua vektor importance. Setiap client mengurutkan fitur
@@ -966,12 +942,10 @@ metrik ini menggunakan informasi peringkat penuh (full ranking information) dari
 seluruh fitur sehingga memberikan gambaran menyeluruh mengenai kesesuaian
 interpretasi pada semua tingkat kepentingan. Kedua, metrik ini scale-invariant
 sehingga tetap valid meskipun nilai SHAP berbeda antar client akibat
-heterogenitas data. Ketiga, korelasi peringkat memiliki interpretasi statistik
-dapat diuji signifikansinya sehingga klaim stabilitas dapat dipertanggungjawabkan
+heterogenitas data. Ketiga, korelasi peringkat memiliki interpretasi statistik dan dapat diuji signifikansinya sehingga klaim stabilitas dapat dipertanggungjawabkan
 secara statistik.
 
-Selain korelasi tanpa bobot, penelitian ini menggunakan korelasi peringkat
-berbobot nilai agar perbedaan pada fitur dengan kontribusi lebih besar mendapat
+Selain korelasi tanpa bobot, penelitian ini menggunakan korelasi peringkat berbobot agar perbedaan pada fitur dengan kontribusi lebih besar mendapat
 perhatian lebih tinggi. Ukuran ini dihitung sebagai korelasi Pearson berbobot
 atas kedua vektor peringkat. Bobotnya adalah satu vektor tunggal per sel
 pengukuran, yaitu rata-rata $|phi|$ setiap fitur atas seluruh vektor importance
@@ -1014,9 +988,7 @@ satu menunjukkan himpunan fitur yang identik, nilai nol menunjukkan kesamaan
 pada tingkat acuan kebetulan, dan nilai negatif menunjukkan irisan yang lebih
 rendah daripada acuan tersebut. Nilai satu tidak menyatakan bahwa urutan atau
 besarnya kontribusi fitur di dalam himpunan juga identik. Penelitian ini
-menggunakan lima fitur terpenting sebagai ringkasan utama, serta kurva terhadap
-$k$ untuk memeriksa ketergantungan hasil pada banyaknya fitur yang dipilih
-@nogueira2018stability.
+menggunakan lima fitur terpenting sebagai ringkasan.
 
 Pada KernelSHAP tersampel, perbedaan vektor importance dapat muncul walaupun
 model, background, dan sampel yang dijelaskan tidak berubah. Oleh karena itu,
@@ -1031,7 +1003,7 @@ estimator. Uji exchangeability membentuk distribusi pembanding melalui
 pertukaran pemasangan vektor importance di bawah hipotesis nol bahwa pemasangan
 tersebut dapat dipertukarkan. Seluruh pemasangan dapat dienumerasi ketika jumlah
 vektor cukup kecil. Enumerasi memberikan distribusi pengujian yang lengkap untuk
-statistik dan masukan tersebut tetapi interpretasinya tetap bergantung pada
+statistik dan input tersebut tetapi interpretasinya tetap bergantung pada
 asumsi exchangeability.
 
 Karena pengujian dilakukan pada beberapa konfigurasi, nilai p disesuaikan
@@ -1046,15 +1018,14 @@ menggunakan uji Wilcoxon signed-rank satu arah. Pasangan dibentuk dari model,
 dataset, dan kondisi SMOTE yang sama sehingga arah selisih menunjukkan apakah
 stabilitas IID lebih tinggi daripada Non-IID. Uji ini menguji pola selisih
 pasangan dengan asumsi yang menyertainya dan hasilnya tidak menggantikan
-pengulangan pelatihan pada beberapa random seed.
+pengulangan training pada beberapa random seed.
 
-=== Flower Framework
+=== Kerangka Kerja Flower
 
 Flower (Friendly Federated Learning Research Framework) merupakan kerangka kerja
 open-source yang dikembangkan oleh #cite(<beutel2022flower>, form: "prose")
 untuk simulasi dan implementasi sistem Federated Learning. Flower menyediakan
-abstraksi tingkat tinggi yang memungkinkan peneliti mengimplementasikan berbagai
-skema agregasi dan model dengan kompatibilitas terhadap backend populer seperti
+abstraksi tingkat tinggi yang memungkinkan peneliti mengimplementasikan berbagai paradigma agregasi dan model dengan kompatibilitas terhadap backend populer seperti
 PyTorch, TensorFlow, dan scikit-learn. Penelitian ini menggunakan Flower sebagai
 infrastruktur simulasi FL dengan implementasi mengikuti baseline hfedxgboost
 pada repositori resmi Flower. Arsitektur Flower disajikan pada @fig-2-6.
@@ -1096,16 +1067,16 @@ yang dapat ditelusuri.
 Kemudian perancangan metodologi dilakukan dengan menentukan model-model yang
 akan dievaluasi, kondisi heterogenitas data, penanganan class imbalance, dan
 dataset yang akan digunakan dalam eksperimen. Setelah itu dilakukan persiapan
-data yang digunakan dalam pelatihan dimulai dengan akuisisi data dari dataset
+data yang digunakan dalam training dimulai dengan akuisisi data dari dataset
 yang digunakan yang kemudian dibagi menjadi training set, validation set, dan
 test set dengan proporsi 70:15:15. Data tersebut kemudian diproses sesuai dengan
 karakteristik fitur masing-masing dataset. Selanjutnya implementasi model-model
-yang akan digunakan dilakukan dengan menggunakan framework simulasi cross-silo
+yang akan digunakan dilakukan dengan menggunakan kerangka kerja simulasi cross-silo
 FL yang sama agar hasil evaluasi dapat dibandingkan.
 
 Pelatihan utamanya dilakukan secara federated tetapi juga secara terpusat
 sebagai perbandingan. Pelatihan secara federated dilakukan menggunakan data dari
-training set yang dipartisikan kepada client-client berbeda. Evaluasi performa
+training set yang dipartisikan kepada seluruh client. Evaluasi performa
 deteksi dilakukan terhadap kedua pelatihan terpusat dan juga federated sedangkan
 evaluasi explainability (SHAP) hanya dilakukan terhadap pelatihan federated.
 
@@ -1118,7 +1089,7 @@ telah dilakukan serta saran untuk penelitian selanjutnya.
 
 == Dataset yang Digunakan
 
-Penelitian ini menggunakan tiga dataset deteksi fraud finansial dengan
+Penelitian ini menggunakan tiga dataset deteksi financial fraud dengan
 karakteristik domain yang berbeda. Dataset utama adalah Financial Fraud Detection Dataset yang merupakan
 turunan simulator PaySim, yaitu simulasi transaksi mobile money. Dataset kedua
 adalah ULB Credit Card Fraud Detection Dataset, yaitu transaksi kartu kredit
@@ -1149,16 +1120,16 @@ disajikan pada @tab-3-1.
     table.header([Atribut], [Nilai]),
     [Sumber], [Kaggle (Sriharsha Eedala)],
     [Jenis data], [Transaksi mobile money tabular],
-    [Jumlah baris], [± 6.362.620 transaksi],
+    [Jumlah baris], [6.362.620 transaksi],
     [Jumlah kolom mentah], [11, termasuk label target],
-    [Label target], [isFraud (biner: 0 = normal, 1 = fraud)],
+    [Label target], [isFraud (biner: 0 = sah, 1 = fraud)],
     [Rasio fraud], [± 0,13% (kelas minoritas ekstrem)],
     [Tipe fitur], [Numerik dan kategorikal],
   ),
   caption: [Karakteristik Dataset PaySim],
 ) <tab-3-1>
 
-Deskripsi setiap fitur disajikan pada @tab-3-2
+Deskripsi setiap fitur disajikan pada @tab-3-2.
 
 #figure(
   kind: table,
@@ -1166,7 +1137,7 @@ Deskripsi setiap fitur disajikan pada @tab-3-2
     columns: (auto, auto, auto),
     table.header([Nama Fitur], [Tipe], [Deskripsi]),
     [step], [Numerik], [Unit waktu transaksi],
-    [type], [Kategorikal], [Jenis transaksi: CASH-IN, CASH-OUT, DEBIT, PAYMENT, TRANSFER],
+    [type], [Kategorikal], [Jenis transaksi: CASH_IN, CASH_OUT, DEBIT, PAYMENT, TRANSFER],
     [amount], [Numerik], [Nominal transaksi dalam mata uang lokal],
     [nameOrig], [Kategorikal], [Identitas pengirim],
     [oldbalanceOrg], [Numerik], [Saldo pengirim sebelum transaksi],
@@ -1174,7 +1145,7 @@ Deskripsi setiap fitur disajikan pada @tab-3-2
     [nameDest], [Kategorikal], [Identitas penerima],
     [oldbalanceDest], [Numerik], [Saldo penerima sebelum transaksi],
     [newbalanceDest], [Numerik], [Saldo penerima setelah transaksi],
-    [isFraud], [Biner], [Label target (1 = fraud, 0 = normal)],
+    [isFraud], [Biner], [Label target (1 = fraud, 0 = sah)],
     [isFlaggedFraud], [Biner], [Flag deteksi rule-based legacy],
   ),
   caption: [Deskripsi Fitur Dataset PaySim],
@@ -1200,7 +1171,7 @@ pada domain fraud yang berbeda. Karakteristik utama dataset disajikan pada
     [Jenis data], [Transaksi kartu kredit tabular (fitur ter-PCA)],
     [Jumlah baris], [284.807 transaksi],
     [Jumlah kolom mentah], [31 kolom (30 fitur + 1 label)],
-    [Label target], [Class (biner: 0 = normal, 1 = fraud)],
+    [Label target], [Class (biner: 0 = sah, 1 = fraud)],
     [Rasio fraud], [± 0,17% (492 transaksi fraud)],
     [Tipe fitur], [Numerik (Time, Amount, dan V1–V28 hasil PCA)],
   ),
@@ -1216,7 +1187,7 @@ besarnya variansi. Hanya dua fitur yang tersaji dalam skala asli, yaitu Time
 transaksi). Maka dari itu, tahap preprocessing untuk dataset ini jauh lebih
 ringkas karena tidak diperlukan pembersihan kolom identifier, one-hot encoding,
 maupun feature engineering. Fitur V1--V28 digunakan sebagaimana tersedia dalam
-dataset tanpa transformasi tambahan dan fitur Time dan Amount yang dinormalisasi.
+dataset tanpa transformasi tambahan, sedangkan fitur Time dan Amount dinormalisasi.
 Setelah proses ini, dataset menghasilkan vektor berdimensi 30 fitur yang
 dikonsumsi oleh seluruh model secara identik dengan pipeline PaySim.
 
@@ -1240,10 +1211,10 @@ disajikan pada @tab-baf-char.
     [Jenis data], [Data sintetis aplikasi pembukaan rekening bank, dibangkitkan berdasarkan data nyata],
     [Jumlah baris], [1.000.000 aplikasi],
     [Jumlah kolom mentah], [32 kolom (31 fitur + 1 label)],
-    [Label target], [fraud_bool (biner: 0 = normal, 1 = fraud)],
+    [Label target], [fraud_bool (biner: 0 = sah, 1 = fraud)],
     [Rasio fraud], [± 1,10% (11.029 aplikasi fraud)],
     [Tipe fitur], [Numerik dan kategorikal, dengan nama fitur yang bermakna semantik],
-    [Dimensi masukan setelah preprocessing], [55 fitur],
+    [Dimensi input setelah preprocessing], [55 fitur],
   ),
   caption: [Karakteristik Dataset Bank Account Fraud (BAF)],
 ) <tab-baf-char>
@@ -1275,7 +1246,7 @@ Pembagian data dan preprocessing dirancang untuk dua tujuan. Pertama, seluruh mo
 
 Pada tingkat pertama, setiap dataset dibagi menjadi training set sebesar 70%, validation set sebesar 15%, dan test set sebesar 15%. Pembagian menggunakan stratified sampling, dan proporsi yang sama diterapkan pada ketiga dataset. Stratifikasi diperlukan karena kasus fraud sangat jarang. Dengan stratifikasi, proporsi fraud pada setiap subset tetap mendekati proporsi pada dataset aslinya.
 
-Ketiga subset tersebut memiliki fungsi yang berbeda. Training set merupakan satu-satunya sumber data training, baik untuk baseline terpusat maupun untuk model federated setelah dipartisi ke client. Validation set dipertahankan secara terpusat di server simulasi. Subset ini digunakan untuk memilih model GBM pada skema best-model selection, memantau convergence dan early stopping, serta menentukan ambang klasifikasi untuk pelaporan F1-score, Precision, dan Recall. Test set juga dipertahankan secara terpusat dan hanya digunakan untuk evaluasi akhir setelah model dan ambang klasifikasi ditetapkan. Dengan demikian, nilai pada test set mengukur kemampuan model terhadap data yang tidak memengaruhi keputusan apa pun selama training, pemilihan hyperparameter, maupun penentuan ambang.
+Ketiga subset tersebut memiliki fungsi yang berbeda. Training set merupakan satu-satunya sumber data training, baik untuk baseline terpusat maupun untuk model federated setelah dipartisi ke client. Validation set dipertahankan secara terpusat di server simulasi. Subset ini digunakan untuk memilih model GBM pada skema best-model selection serta memantau convergence dan early stopping. Test set juga dipertahankan secara terpusat dan hanya digunakan untuk evaluasi akhir setelah model ditetapkan. Dengan demikian, nilai pada test set mengukur kemampuan model terhadap data yang tidak memengaruhi keputusan apa pun selama training maupun pemilihan hyperparameter.
 
 Urutan pembagian dan preprocessing juga diatur untuk mencegah data leakage. Pembagian global dilakukan lebih dulu, baru kemudian parameter preprocessing yang bergantung pada data dihitung. Nilai imputasi dan parameter scaling dipelajari hanya dari training set, lalu diterapkan pada validation set dan test set tanpa dihitung ulang. Adapun operasi dengan aturan tetap, seperti penghapusan fitur tertentu dan pembentukan fitur dari rumus per transaksi, tidak memerlukan estimasi parameter sehingga dapat diterapkan langsung pada setiap subset.
 
@@ -1299,14 +1270,14 @@ Partisi client dilakukan terhadap training set hasil preprocessing pada Subbab 3
 
 Pada skema IID, training set dibagi ke seluruh client dengan jumlah sampel yang relatif merata dan proporsi label yang mendekati distribusi training set secara keseluruhan. Skema ini berfungsi sebagai baseline federated ketika perbedaan distribusi data antar client relatif kecil. Perbandingan skema IID dengan baseline terpusat digunakan untuk mengamati perubahan performa akibat pelatihan federated pada kondisi tersebut.
 
-Pada skema Non-IID, sampel setiap kelas dibagi ke seluruh client menggunakan distribusi Dirichlet. Parameter konsentrasi $alpha$ mengatur tingkat heterogenitas pembagian. Semakin kecil nilai $alpha$, semakin besar perbedaan proporsi kelas antar client. Eksperimen utama menggunakan $alpha$ = 0,5 untuk membentuk kondisi distribusi data yang heterogen. Hubungan antara pembagian global dan partisi client disajikan pada @fig-3-3.
+Pada skema Non-IID, sampel setiap kelas dibagi ke seluruh client menggunakan distribusi Dirichlet. Parameter konsentrasi $alpha$ mengatur tingkat heterogenitas pembagian. Semakin kecil nilai $alpha$, semakin besar perbedaan proporsi kelas antar client. Eksperimen menggunakan $alpha$ = 0,5 untuk membentuk kondisi distribusi data yang heterogen. Hubungan antara pembagian global dan partisi client disajikan pada @fig-3-3.
 
 #figure(
   image("resources/fig-3-3-pembagian-dua-tingkat.png"),
   caption: [Skema pembagian data dua tingkat.],
 ) <fig-3-3>
 
-Validation set dan test set tidak berubah pada ketiga kondisi, yaitu terpusat, IID, dan Non-IID. Dengan demikian, seluruh konfigurasi pada dataset yang sama dievaluasi menggunakan sampel yang sama. Pengaruh skema partisi diamati dengan membandingkan kondisi IID dan Non-IID pada model dan konfigurasi class imbalance handling yang sama. Adapun perbandingan antar model tetap mencakup perbedaan algoritma dan aturan agregasi yang digunakan.
+Validation set dan test set tidak berubah pada ketiga kondisi, yaitu terpusat, IID, dan Non-IID. Dengan demikian, seluruh konfigurasi pada dataset yang sama dievaluasi menggunakan sampel yang sama. Pengaruh skema partisi diamati dengan membandingkan kondisi IID dan Non-IID pada model dan konfigurasi class imbalance handling yang sama. Adapun perbandingan antar model tetap mencakup perbedaan algoritma dan paradigma agregasi yang digunakan.
 
 === Perancangan Skema Class Imbalance Handling
 
@@ -1333,17 +1304,17 @@ Pada skenario Non-IID, pemeriksaan tersebut dilakukan secara terpisah untuk seti
 
 === Perancangan Pelatihan Model dan Skema Agregasi
 
-Pelatihan federated dirancang untuk membandingkan enam model, yaitu Logistic Regression (LR), Support Vector Machine (SVM), Gradient Boosting Machine (GBM), FFD, BERT, dan FedXGBllr. Setiap model menggunakan skema agregasi yang disesuaikan dengan bentuk parameter dan arsitekturnya. Empat skema yang digunakan adalah FedAvg, best-model selection, accuracy-weighted FedAvg, serta tree ensemble aggregation dengan learnable learning rates melalui jaringan 1D CNN.
+Pelatihan federated dirancang untuk membandingkan enam model, yaitu Logistic Regression (LR), Support Vector Machine (SVM), Gradient Boosting Machine (GBM), FFD, BERT, dan FedXGBllr. Setiap model menggunakan paradigma agregasi yang disesuaikan dengan bentuk parameter dan arsitekturnya. Empat paradigma yang digunakan adalah FedAvg, best-model selection, accuracy-weighted FedAvg, serta tree ensemble aggregation dengan learnable learning rates melalui jaringan 1D CNN.
 
 Pada LR dan SVM linear, setiap client melatih model menggunakan data lokal, lalu mengirimkan koefisien dan bias ke server. Server menggabungkan parameter tersebut menggunakan FedAvg, yaitu rata-rata berbobot berdasarkan jumlah sampel training setiap client. Parameter hasil agregasi kemudian digunakan untuk melanjutkan pelatihan lokal pada putaran berikutnya. LR menggunakan solver lbfgs yang optimasi lokalnya dibatasi oleh jumlah iterasi solver, bukan oleh local epochs seperti pada jaringan saraf. Meskipun prosedur optimasinya berbeda, kedua model tetap menghasilkan parameter linear yang dapat dirata-ratakan.
 
 Pada GBM, setiap client melatih ensemble pohon secara lokal. Server kemudian mengevaluasi seluruh model client menggunakan validation set terpusat dan memilih model dengan AUPRC tertinggi sebagai model global. Dengan demikian, agregasi GBM tidak merata-ratakan parameter maupun menggabungkan pohon dari seluruh client.
 
-Pada FFD dan BERT, setiap client melatih jaringan selama $E$ local epochs, lalu mengirimkan parameternya ke server. Agregasi menggunakan accuracy-weighted FedAvg, yaitu varian FedAvg dengan bobot client yang mempertimbangkan jumlah sampel lokal dan AUPRC lokal client tersebut. AUPRC lokal dihitung pada data training lokal client, termasuk sampel sintetis apabila SMOTE diterapkan.
+Pada FFD dan BERT, setiap client melatih jaringan selama $E$ local epochs, lalu mengirimkan parameternya ke server. Agregasi menggunakan accuracy-weighted FedAvg, yaitu varian FedAvg dengan bobot client yang mempertimbangkan jumlah sampel lokal dan AUPRC lokal client tersebut. AUPRC lokal dihitung pada data training lokal client sebelum SMOTE diterapkan.
 
-Pelatihan FedXGBllr dilakukan dalam dua tahap. Pada putaran ke-0, setiap client membentuk ensemble pohon XGBoost lokal, lalu server menggabungkan seluruh ensemble tersebut menjadi satu ensemble gabungan. Pada putaran 1 hingga $R$, output ensemble gabungan menjadi input bagi jaringan 1D CNN yang mempelajari bobot kontribusi setiap pohon. Parameter jaringan tersebut dilatih secara lokal dan diagregasi menggunakan FedAvg.
+Training FedXGBllr dilakukan dalam dua tahap. Pada putaran ke-0, setiap client membentuk ensemble pohon XGBoost lokal, lalu server menggabungkan seluruh ensemble tersebut menjadi satu ensemble gabungan. Pada putaran 1 hingga $R$, output ensemble gabungan menjadi input bagi jaringan 1D CNN yang mempelajari bobot kontribusi setiap pohon. Parameter jaringan tersebut dilatih secara lokal dan diagregasi menggunakan FedAvg.
 
-Sebagai pembanding, pelatihan terpusat dilakukan menggunakan LR, SVM linear, GBM, FFD, BERT, dan XGBoost pada training set yang tidak dipartisi ke client. XGBoost terpusat menjadi pembanding berbasis pohon untuk FedXGBllr, tetapi tidak memiliki kepala CNN yang digunakan FedXGBllr. Oleh karena itu, selisih antara XGBoost terpusat dan FedXGBllr mencakup perbedaan arsitektur sekaligus skema training, bukan semata-mata pengaruh federasi. Pemetaan model, skema agregasi, dan pembanding terpusat disajikan pada @tab-3-4.
+Sebagai pembanding, pelatihan terpusat dilakukan menggunakan LR, SVM linear, GBM, FFD, BERT, dan XGBoost pada training set yang tidak dipartisi ke client. XGBoost terpusat menjadi pembanding berbasis tree untuk FedXGBllr, tetapi tidak memiliki kepala CNN yang digunakan FedXGBllr. Oleh karena itu, selisih antara XGBoost terpusat dan FedXGBllr mencakup perbedaan arsitektur sekaligus skema training, bukan semata-mata pengaruh federasi. Pemetaan model, skema agregasi, dan pembanding terpusat disajikan pada @tab-3-4.
 
 #figure(
   kind: table,
@@ -1354,25 +1325,23 @@ Sebagai pembanding, pelatihan terpusat dilakukan menggunakan LR, SVM linear, GBM
     [Support Vector Machine (SVM)], [Parametrik (linear)], [FedAvg], [SVM linear],
     [Gradient Boosting Machine (GBM)], [Tree ensemble (histogram-based)], [Best-model selection], [GBM],
     [FFD], [Deep learning (1D CNN)], [Accuracy-weighted FedAvg], [FFD],
-    [BERT (FT-Transformer)], [Deep learning (Transformer tabular)], [Accuracy-weighted FedAvg], [BERT (FT-Transformer)],
+    [BERT (FT-Transformer)], [Deep learning (tabular Transformer)], [Accuracy-weighted FedAvg], [BERT (FT-Transformer)],
     [FedXGBllr], [Tree ensemble + CNN], [Tree ensemble aggregation + Learnable LR], [XGBoost],
   ),
   caption: [Pemetaan Model dengan Skema Agregasi Federated Learning dan Model Pembanding Terpusat],
 ) <tab-3-4>
 
-Pelatihan federated dijalankan hingga batas maksimum putaran yang ditetapkan untuk setiap model pada @tab-3-hp-umum, atau berhenti lebih awal apabila kriteria early stopping terpenuhi. Model yang dievaluasi pada test set adalah model global pada putaran terakhir yang dijalankan.
+Pelatihan federated dijalankan hingga batas maksimum putaran yang ditetapkan untuk setiap model pada @tab-3-hp-umum. Hanya FedXGBllr yang dapat berhenti lebih awal apabila kriteria early stopping terpenuhi. Model yang dievaluasi pada test set adalah model global pada putaran terakhir yang dijalankan.
 
 === Perancangan Modul Evaluasi
 
-Modul evaluasi dirancang untuk mengukur dua aspek, yaitu performa deteksi dan karakteristik explainability model. Evaluasi performa menggunakan test set terpusat yang sama untuk seluruh konfigurasi pada setiap dataset. AUPRC digunakan sebagai metrik utama, sedangkan Recall\@5%FPR, F1-score, Precision, dan Recall digunakan sebagai metrik pelengkap.
+Modul evaluasi dirancang untuk mengukur dua aspek, yaitu performa deteksi dan karakteristik explainability model. Evaluasi performa menggunakan test set terpusat yang sama untuk seluruh konfigurasi pada setiap dataset. AUPRC digunakan sebagai metrik utama, sedangkan Recall\@5%FPR digunakan sebagai metrik pelengkap. AUPRC dihitung sebagai average precision dari skor prediksi model.
 
-AUPRC dihitung sebagai average precision dari skor prediksi model. Untuk F1-score, Precision, dan Recall, ambang klasifikasi dipilih berdasarkan F1-score tertinggi pada validation set, lalu diterapkan tanpa perubahan pada test set. Keluaran probabilitas juga dievaluasi menggunakan Brier score, calibration slope, dan calibration-in-the-large sebagaimana dijelaskan pada Subbab 2.2.8. Evaluasi kalibrasi hanya dilakukan pada model yang menghasilkan probabilitas. SVM tidak dievaluasi kalibrasinya karena output-nya berupa margin fungsi keputusan, bukan probabilitas.
-
-Recall\@5%FPR mengukur proporsi kasus fraud yang berhasil dideteksi ketika transaksi sah yang keliru ditandai sebagai fraud dibatasi paling banyak 5%. Nilai ini diperoleh dari kurva ROC pada test set dengan memilih ambang yang menghasilkan Recall tertinggi tanpa melampaui FPR 5%. Ambang tersebut hanya digunakan untuk menghitung Recall\@5%FPR dan berbeda dari ambang berbasis validation set yang digunakan untuk F1-score, Precision, dan Recall. Karena ambang hanya dapat dipilih dari skor prediksi yang tersedia, FPR yang tercapai dapat sedikit di bawah 5% sehingga nilai FPR aktual turut dicatat.
+Recall\@5%FPR mengukur proporsi kasus fraud yang berhasil dideteksi ketika transaksi sah yang keliru ditandai sebagai fraud dibatasi paling banyak 5%. Nilai ini diperoleh dari kurva ROC pada test set dengan memilih ambang yang menghasilkan Recall tertinggi tanpa melampaui FPR 5%. Karena ambang hanya dapat dipilih dari skor prediksi yang tersedia, FPR yang tercapai dapat sedikit di bawah 5%.
 
 Evaluasi explainability dirancang untuk mengukur kesepakatan antar client mengenai kepentingan fitur, serta perubahan kesepakatan tersebut dari kondisi IID ke Non-IID. Pengukuran dilakukan dengan menjelaskan satu model global akhir yang sama menggunakan dua komponen. Pertama, background data sebagai distribusi referensi. Kedua, explanation data sebagai sampel yang dijelaskan. Model dan explanation data dipertahankan sama sehingga perbandingan antar client diarahkan pada pengaruh perbedaan background lokal. Dengan kata lain, pengukuran ini menjawab pertanyaan apakah setiap client akan menyimpulkan fitur penting yang sama dari model yang sama apabila masing-masing menggunakan datanya sendiri sebagai acuan.
 
-Background data setiap client terdiri atas 100 sampel dari data training lokal, termasuk sampel hasil SMOTE apabila oversampling diterapkan. Ukuran yang seragam ini digunakan untuk menyamakan referensi antar client. Explanation data terdiri atas 500 sampel tetap dari test set terpusat yang identik bagi seluruh client. Sampel diambil sesuai dengan fraud percentage pada test set. Jumlah sampel fraud yang terpilih turut dicatat karena prevalensi yang rendah dapat menghasilkan sangat sedikit sampel fraud dalam explanation data.
+Background data setiap client terdiri atas 100 sampel dari data training lokal, termasuk sampel hasil SMOTE apabila oversampling diterapkan. Ukuran yang seragam ini digunakan untuk menyamakan referensi antar client. Explanation data terdiri atas 500 sampel tetap dari test set terpusat yang identik bagi seluruh client. Sampel diambil sesuai dengan rasio fraud pada test set. Jumlah sampel fraud yang terpilih turut dicatat karena rasio fraud yang rendah dapat menghasilkan sangat sedikit sampel fraud dalam explanation data.
 
 Nilai SHAP menyatakan besar kontribusi setiap fitur terhadap prediksi model pada satu sampel. Nilai ini dihitung menggunakan explainer yang disesuaikan dengan jenis model, sebagaimana diringkas pada @tab-3-explainer.
 
@@ -1389,7 +1358,7 @@ Nilai SHAP menyatakan besar kontribusi setiap fitur terhadap prediksi model pada
     [FFD dan BERT], [KernelSHAP],
     [Background lokal yang diringkas dengan k-means],
     [FedXGBllr], [KernelSHAP],
-    [Menjelaskan keluaran gabungan ensemble pohon dan CNN],
+    [Menjelaskan output gabungan ensemble pohon dan CNN],
   ),
   caption: [Pemetaan explainer per model],
 ) <tab-3-explainer>
@@ -1404,7 +1373,7 @@ $ g_(c,j) = 1 / N sum_(i=1)^N |phi_(c,j) (x_i)|, $ <eq-3-gcj>
 
 dengan $g_(c,j)$ sebagai feature importance fitur $j$ pada client $c$, $N$ sebagai jumlah sampel pada explanation data, dan $phi_(c,j) (x_i)$ sebagai nilai SHAP fitur $j$ pada sampel $x_i$ yang dihitung menggunakan background data client $c$.
 
-Vektor feature importance setiap client kemudian dibandingkan menggunakan beberapa ukuran yang terbagi dalam tiga kelompok. Pertama, rata-rata feature importance antar client menunjukkan fitur yang secara umum paling berkontribusi terhadap prediksi. Kedua, kesesuaian urutan kepentingan fitur antar client diukur menggunakan korelasi Spearman dan korelasi peringkat berbobot magnitudo. Pembobotan pada korelasi peringkat berbobot dilakukan agar fitur dengan pengaruh yang kecil tidak berdampak besar pada keseluruhan peringkat. Ketiga, kesamaan himpunan fitur yang dianggap paling penting diukur menggunakan Jaccard similarity pada lima fitur teratas (Jaccard\@5) dan indeks Kuncheva. Indeks Kuncheva mengoreksi kesamaan himpunan fitur terhadap peluang terpilih secara acak. Koreksi ini diperlukan karena ketiga dataset memiliki jumlah fitur yang berbeda sehingga Jaccard\@5 tidak dapat langsung dibandingkan lintas dataset.
+Vektor feature importance setiap client kemudian dibandingkan menggunakan beberapa ukuran yang terbagi dalam tiga kelompok. Pertama, rata-rata feature importance antar client menunjukkan fitur yang secara umum paling berkontribusi terhadap prediksi. Kedua, kesesuaian urutan kepentingan fitur antar client diukur menggunakan korelasi Spearman dan korelasi peringkat berbobot. Pembobotan pada korelasi peringkat berbobot dilakukan agar fitur dengan pengaruh yang kecil tidak berdampak besar pada keseluruhan peringkat. Ketiga, kesamaan himpunan fitur yang dianggap paling penting diukur menggunakan Jaccard similarity pada lima fitur teratas (Jaccard\@5) dan indeks Kuncheva. Indeks Kuncheva mengoreksi kesamaan himpunan fitur terhadap peluang terpilih secara acak. Koreksi ini diperlukan karena ketiga dataset memiliki jumlah fitur yang berbeda sehingga Jaccard\@5 tidak dapat langsung dibandingkan lintas dataset.
 
 Ketidakpastian KernelSHAP diperiksa dengan mengulang perhitungan menggunakan dua seed koalisi pada setiap client, dengan model, background, dan explanation data yang tetap. Rata-rata korelasi Spearman pada lima pasangan dalam client, yaitu pasangan dua pengulangan dari client yang sama, digunakan sebagai acuan reliabilitas estimator atau noise floor. Kesepakatan antar client dihitung dari 20 pasangan, yaitu sepuluh pasangan client pada setiap seed. Kedua ukuran dihitung pada setiap konfigurasi agar variasi estimator diperiksa sesuai kondisi model dan data yang dievaluasi. Secara intuitif, noise floor menunjukkan seberapa mirip dua hasil KernelSHAP pada input yang sama persis. Apabila kesepakatan antar client setara dengan nilai tersebut, perbedaan antar client belum dapat dibedakan dari variasi estimator. Skema pengukuran tersebut disajikan pada @fig-3-4.
 
@@ -1433,7 +1402,7 @@ Subbab ini menjelaskan implementasi komponen sistem yang telah dirancang pada Su
     [Deep learning], [PyTorch 2.8.0, torchmetrics 1.8.2],
     [Orkestrasi konfigurasi], [Hydra 1.3.2 (FedXGBllr); YAML + argparse (model lain)],
     [Library ML klasik], [scikit-learn 1.5.0, XGBoost 2.0.0],
-    [Penanganan class imbalance], [imbalanced-learn (SMOTE, ADASYN)],
+    [Penanganan class imbalance], [imbalanced-learn (SMOTE)],
     [Library XAI], [SHAP (shap) 0.49.1],
     [Library numerik & DataFrame], [NumPy, Pandas, SciPy],
     [Library visualisasi], [Matplotlib, Seaborn],
@@ -1464,7 +1433,7 @@ Validation set dan test set tidak dipartisi dan tetap berada di server simulasi.
 
 Modul SMOTE lokal diimplementasikan menggunakan pustaka imbalanced-learn. Modul menerima matriks fitur dan label dari partisi setiap client, lalu melakukan oversampling sebelum data digunakan untuk pelatihan lokal. Parameter yang digunakan sesuai dengan @tab-3-smote. Sebelum oversampling, modul menjalankan pemeriksaan kelayakan sebagaimana dirancang pada Subbab 3.3.3. Apabila salah satu kondisi pelewatan terpenuhi, modul mengembalikan data asli tanpa perubahan.
 
-Setiap pemanggilan modul mencatat jumlah sampel fraud dan non-fraud sebelum oversampling, jumlah sampel sintetis yang dihasilkan, serta status penerapan atau alasan SMOTE dilewati. Modul juga mencatat multiplier sintesis, yaitu rasio jumlah sampel sintetis terhadap jumlah sampel fraud asli. Ukuran ini menunjukkan seberapa besar penambahan data sintetis dibandingkan sampel minoritas yang benar-benar tersedia.
+Setiap pemanggilan modul mencatat jumlah sampel fraud dan sampel sah sebelum oversampling, jumlah sampel sintetis yang dihasilkan, serta status penerapan atau alasan SMOTE dilewati. Modul juga mencatat multiplier sintesis, yaitu rasio jumlah sampel sintetis terhadap jumlah sampel fraud asli. Ukuran ini menunjukkan seberapa besar penambahan data sintetis dibandingkan sampel minoritas yang benar-benar tersedia.
 
 Modul dapat dinonaktifkan melalui konfigurasi eksperimen untuk menjalankan kondisi tanpa SMOTE. Dalam kondisi tersebut, partisi lokal diteruskan langsung ke training tanpa penambahan sampel.
 
@@ -1478,11 +1447,11 @@ GBM diimplementasikan menggunakan HistGradientBoostingClassifier yang mendukung 
 
 FFD diimplementasikan sebagai jaringan 1D CNN, sedangkan BERT menggunakan arsitektur FT-Transformer. Kedua model dilatih secara lokal menggunakan PyTorch, lalu parameternya diagregasi menggunakan accuracy-weighted FedAvg. Bobot setiap client dihitung dari perkalian jumlah sampel training lokal dengan AUPRC lokal, kemudian dinormalisasi terhadap jumlah bobot seluruh client. Apabila SMOTE diterapkan, jumlah sampel yang digunakan adalah jumlah setelah oversampling.
 
-FedXGBllr diimplementasikan dengan mengacu pada baseline hfedxgboost pada repositori Flower. Pada tahap pertama, setiap client melatih sejumlah pohon XGBoost. Ensemble lokal tersebut kemudian dihimpun menjadi ensemble gabungan berukuran $M times K$, dengan $M$ sebagai jumlah pohon per client dan $K$ sebagai jumlah client. Pada tahap kedua, output ensemble gabungan digunakan oleh jaringan 1D CNN untuk mempelajari bobot kontribusi setiap pohon. Ukuran kernel dan stride CNN ditetapkan sama dengan jumlah pohon per client sehingga setiap langkah konvolusi mencakup seluruh pohon dari satu client. Parameter CNN dilatih secara lokal dan diagregasi menggunakan FedAvg.
+FedXGBllr diimplementasikan dengan mengacu pada baseline hfedxgboost pada repositori Flower. Pada tahap pertama, setiap client melatih sejumlah pohon XGBoost. Ensemble lokal tersebut kemudian dihimpun menjadi ensemble gabungan berukuran $M times K$, dengan $M$ sebagai jumlah pohon per-client dan $K$ sebagai jumlah client. Pada tahap kedua, output ensemble gabungan digunakan oleh jaringan 1D CNN untuk mempelajari bobot kontribusi setiap pohon. Ukuran kernel dan stride CNN ditetapkan sama dengan jumlah pohon per-client sehingga setiap langkah konvolusi mencakup seluruh pohon dari satu client. Parameter CNN dilatih secara lokal dan diagregasi menggunakan FedAvg.
 
-Batas maksimum putaran setiap model disajikan pada @tab-3-hp-umum. Batas putaran FedXGBllr pada ULB Credit Card dan BAF mengikuti konfigurasi baseline hfedxgboost sehingga berbeda dari model lainnya. Jumlah putaran yang dijalankan dapat lebih kecil daripada batas tersebut apabila kriteria early stopping terpenuhi. Membatasi FedXGBllr pada 20 putaran mengubah AUPRC validasi paling besar 1,3% dan tidak mengubah 5 dari 11 konfigurasi. Namun, pada ULB dan BAF kondisi Non-IID dengan SMOTE, AUPRC validasi tertinggi baru dicapai pada putaran ke-50 sehingga training kedua konfigurasi tersebut berhenti pada batas putaran.
+Batas maksimum putaran setiap model disajikan pada @tab-3-hp-umum. Batas putaran FedXGBllr pada ULB Credit Card dan BAF berbeda dari model lainnya. Pada FedXGBllr, jumlah putaran yang dijalankan dapat lebih kecil daripada batas tersebut apabila kriteria early stopping terpenuhi. Membatasi FedXGBllr pada 20 putaran mengubah AUPRC validasi paling besar 1,3% dan tidak mengubah 5 dari 11 konfigurasi. Namun, pada ULB dan BAF kondisi Non-IID dengan SMOTE, AUPRC validasi tertinggi baru dicapai pada putaran ke-50 sehingga training kedua konfigurasi tersebut berhenti pada batas putaran.
 
-Validation set terpusat digunakan sebagai sumber evaluasi global pada seluruh skema. Pada LR, SVM, FFD, dan BERT, AUPRC validasi digunakan untuk memantau model global dan menentukan early stopping ketika tidak terjadi peningkatan selama sejumlah putaran berturut-turut. Pada GBM, AUPRC validasi digunakan untuk memilih prefix boosting dan model client terbaik. Pada FedXGBllr, AUPRC validasi digunakan untuk memantau training CNN dan menentukan early stopping.
+Validation set terpusat digunakan sebagai sumber evaluasi global pada seluruh skema. Pada LR, SVM, FFD, dan BERT, AUPRC validasi digunakan untuk memantau model global, sedangkan training selalu dijalankan hingga batas putaran. Pada GBM, AUPRC validasi digunakan untuk memilih prefix boosting dan model client terbaik. Pada FedXGBllr, AUPRC validasi digunakan untuk memantau training CNN dan menentukan early stopping.
 
 Hyperparameter ditetapkan melalui pencarian terbatas serta nilai acuan dari pustaka atau implementasi baseline. Optimasi ekstensif tidak dilakukan agar eksperimen tetap berfokus pada perbandingan konfigurasi training dan agregasi. Konfigurasi umum seluruh model disajikan pada @tab-3-hp-umum, sedangkan konfigurasi khusus setiap model disajikan pada @tab-3-6.
 
@@ -1515,8 +1484,9 @@ Hyperparameter ditetapkan melalui pencarian terbatas serta nilai acuan dari pust
     [C], [1,0],
     [max_iter], [1000],
 
-    table.cell(rowspan: 3)[Support Vector Machine (SVM, SGDClassifier)],
-    [Local epochs (E) / max_iter per putaran], [5],
+    table.cell(rowspan: 4)[Support Vector Machine (SVM, SGDClassifier)],
+    [Local epochs (E)], [1],
+    [max_iter (epoch SGD per putaran)], [5],
     [alpha (regularisasi L2)], [0,0001],
     [loss], [hinge (linear SVM)],
 
@@ -1537,7 +1507,7 @@ Hyperparameter ditetapkan melalui pencarian terbatas serta nilai acuan dari pust
     [dim_feedforward / dropout], [256 / 0,1],
     [batch_size / learning rate / weight_decay], [64 / 0,001 / 0,0001],
 
-    table.cell(rowspan: 7)[FedXGBllr],
+    table.cell(rowspan: 8)[FedXGBllr],
     [Jumlah pohon per-client], [50],
     [XGBoost: max_depth / learning_rate], [6 / 0,1],
     [XGBoost: subsample / alpha / gamma], [0,8 / 5 / 5],
@@ -1545,19 +1515,18 @@ Hyperparameter ditetapkan melalui pencarian terbatas serta nilai acuan dari pust
     [1D CNN kernel_size (= stride)], [sama dengan jumlah pohon per-client (50)],
     [1D CNN learning rate], [0,0005],
     [Iterasi CNN per putaran], [50],
+    [Early stopping (patience)], [10 putaran],
   ),
   caption: [Konfigurasi Hyperparameter Eksperimen per Model],
 ) <tab-3-6>
 
 === Implementasi Modul Evaluasi dan SHAP
 
-Evaluasi dilakukan terhadap model akhir, yaitu model global pada putaran terakhir yang dijalankan. Model yang sama digunakan untuk evaluasi performa dan analisis SHAP. Seluruh model pada dataset yang sama dievaluasi menggunakan test set dan prosedur perhitungan yang seragam.
+Evaluasi dilakukan terhadap model akhir, yaitu model global pada putaran terakhir yang dijalankan. Model yang sama digunakan untuk evaluasi performa dan analisis SHAP. Seluruh model pada dataset yang sama dievaluasi menggunakan test set dan prosedur perhitungan yang seragam. Metrik performa dihitung sesuai rancangan pada Subbab 3.3.5.
 
-Metrik performa dihitung sesuai rancangan pada Subbab 3.3.5. Recall\@5%FPR ditambahkan setelah training seluruh model selesai sehingga dihitung secara post-hoc. Perhitungan tersebut menggunakan model akhir yang telah disimpan tanpa training ulang.
+Sebagai analisis pendukung, lingkungan lokal sampel minoritas pada training set diperiksa sebelum SMOTE diterapkan. Setiap sampel minoritas dikelompokkan berdasarkan jumlah sampel minoritas di antara lima tetangga terdekatnya, tanpa menghitung sampel itu sendiri. Sampel dengan empat atau lima tetangga minoritas dikategorikan safe, dua atau tiga borderline, satu rare, dan tanpa tetangga minoritas outlier. Secara intuitif, sampel safe berada di tengah kelompok fraud lain, sedangkan sampel outlier dikelilingi oleh transaksi sah. Jarak dihitung menggunakan jarak Euclidean pada ruang fitur hasil preprocessing. Pada ULB Credit Card dan BAF, tetangga dicari pada seluruh training set, sedangkan pada PaySim digunakan subsampel acak sebanyak 500.000 baris karena ukuran datanya yang besar. Hasil analisis ini digunakan untuk membantu menjelaskan karakteristik data dengan tetap mempertimbangkan pengaruh preprocessing dan cakupan tetangga yang digunakan.
 
-Sebagai analisis pendukung, lingkungan lokal sampel minoritas pada training set diperiksa sebelum SMOTE diterapkan. Setiap sampel minoritas dikelompokkan berdasarkan jumlah sampel minoritas di antara lima tetangga terdekatnya, tanpa menghitung sampel itu sendiri. Sampel dengan empat atau lima tetangga minoritas dikategorikan safe, dua atau tiga borderline, satu rare, dan tanpa tetangga minoritas outlier. Secara intuitif, sampel safe berada di tengah kelompok fraud lain, sedangkan sampel outlier dikelilingi oleh transaksi normal. Jarak dihitung menggunakan jarak Euclidean pada ruang fitur hasil preprocessing. Pada ULB Credit Card dan BAF, tetangga dicari pada seluruh training set, sedangkan pada PaySim digunakan subsampel acak sebanyak 500.000 baris karena ukuran datanya yang besar. Hasil analisis ini digunakan untuk membantu menjelaskan karakteristik data dengan tetap mempertimbangkan pengaruh preprocessing dan cakupan tetangga yang digunakan.
-
-Analisis SHAP diimplementasikan sesuai rancangan pada Subbab 3.3.5. Background data setiap client diambil tanpa pengembalian dari data training lokal setelah class imbalance handling. Pada KernelSHAP, 100 sampel background tersebut diringkas menjadi 10 sentroid menggunakan k-means. Explanation data diambil sesuai fraud percentage pada test set dengan ketentuan sedikitnya terdapat satu sampel fraud.
+Analisis SHAP diimplementasikan sesuai rancangan pada Subbab 3.3.5. Background data setiap client diambil tanpa pengembalian dari data training lokal setelah class imbalance handling. Pada KernelSHAP, 100 sampel background tersebut diringkas menjadi 10 sentroid menggunakan k-means. Explanation data diambil sesuai rasio fraud pada test set dengan ketentuan sedikitnya terdapat satu sampel fraud.
 
 KernelSHAP pada FFD, BERT, dan FedXGBllr dijalankan dengan 500 koalisi, yaitu 500 kombinasi fitur yang dievaluasi untuk mengestimasi nilai SHAP, tanpa seleksi fitur otomatis. Pada FedXGBllr, ensemble pohon dan jaringan CNN dijelaskan sebagai satu fungsi. Hal ini dilakukan karena CNN pada FedXGBllr mengandung fungsi aktivasi ReLU yang bersifat non-linear. Akibatnya, nilai SHAP model gabungan tidak dapat diperoleh hanya dengan menjumlahkan nilai SHAP setiap pohon secara berbobot.
 
@@ -1569,38 +1538,28 @@ Penelitian dilakukan sebanyak 108 sel yang terdiri atas 3 dataset, 6 model, 3 ko
 partisi, dan 2 kondisi penanganan class imbalance. Dari 108 sel tersebut, 12 di
 antaranya tidak dijalankan sehingga menyisakan 96 sel yang dieksekusi. Sel-sel yang
 tidak dijalankan merupakan sel dengan penanganan class imbalance pada dataset BAF
-dalam kondisi terpusat dan partisi IID. Hal ini disebabkan oleh tingkat fraud
-dataset yang lebih tinggi (1,1%) daripada syarat yang ditetapkan penelitian ini untuk
+dalam kondisi terpusat dan partisi IID. Hal ini disebabkan oleh rasio fraud dataset yang lebih tinggi (1,1%) daripada syarat yang ditetapkan penelitian ini untuk
 dilakukan penanganan class imbalance (1%). Adapun salah satu metrik penilaian yang
 digunakan dalam penelitian ini, yaitu AUPRC dapat memiliki makna berbeda antar
-dataset karena masing-masing memiliki batas bawah yang berbeda sesuai dengan tingkat
-fraud awal dataset, yakni 0,00129 pada PaySim, 0,00173 pada ULB, dan 0,01103 pada
+dataset karena masing-masing memiliki batas bawah yang berbeda sesuai dengan rasio fraud awal dataset, yakni 0,00129 pada PaySim, 0,00173 pada ULB, dan 0,01103 pada
 BAF @saito2015.
 
 Seluruh model pada dataset yang sama menggunakan representasi fitur yang sama
 setelah preprocessing, yaitu 13 fitur pada PaySim, 30 fitur pada ULB, dan 55 fitur
-pada BAF. Fitur dan tipe datanya disajikan pada @tab-4-fitur-paysim,
-@tab-4-fitur-ulb, dan @tab-4-fitur-baf. Seluruh fitur disimpan sebagai `float32`.
-Tipe biner mengacu pada nilai fitur sebelum scaling karena StandardScaler
-diterapkan pada seluruh matriks fitur PaySim dan BAF, sedangkan pada ULB hanya
-diterapkan pada `Time` dan `Amount`.
+pada BAF. @tab-4-fitur-paysim dan @tab-4-fitur-baf menyajikan lima fitur yang paling sering termasuk lima fitur dengan rata-rata nilai SHAP terbesar pada keenam model dalam kondisi IID dan Non-IID tanpa SMOTE, sedangkan daftar fitur lengkap disajikan pada lampiran. Adapun seluruh fitur ULB beserta tipe datanya disajikan pada @tab-4-fitur-ulb.
 
 #figure(
   kind: table,
   table(
-    columns: (auto, auto),
-    table.header([Fitur], [Tipe data]),
-    [`step`], [Numerik],
-    [`amount`], [Numerik],
-    [`oldbalanceOrg`], [Numerik],
-    [`newbalanceOrig`], [Numerik],
-    [`oldbalanceDest`], [Numerik],
-    [`newbalanceDest`], [Numerik],
-    [`errorBalanceOrig`], [Numerik],
-    [`errorBalanceDest`], [Numerik],
-    [`type_*` (`CASH_IN`, `CASH_OUT`, `DEBIT`, `PAYMENT`, `TRANSFER`; 5 fitur)], [Biner],
+    columns: (auto, auto, auto),
+    table.header([Fitur], [Tipe data], [Deskripsi]),
+    [`errorBalanceOrig`], [Numerik], [Selisih antara perubahan saldo pengirim dan nominal transaksi; bernilai nol pada transaksi yang tercatat wajar],
+    [`type_PAYMENT`], [Biner], [Penanda jenis transaksi PAYMENT (pembayaran)],
+    [`amount`], [Numerik], [Nominal transaksi],
+    [`newbalanceOrig`], [Numerik], [Saldo pengirim setelah transaksi],
+    [`type_CASH_OUT`], [Biner], [Penanda jenis transaksi CASH_OUT (penarikan tunai)],
   ),
-  caption: [Fitur dan tipe data PaySim setelah preprocessing],
+  caption: [Lima fitur terpenting PaySim berdasarkan nilai SHAP],
 ) <tab-4-fitur-paysim>
 
 #figure(
@@ -1618,44 +1577,15 @@ diterapkan pada `Time` dan `Amount`.
 #figure(
   kind: table,
   table(
-    columns: (auto, auto),
-    table.header([Fitur], [Tipe data]),
-    [`income`], [Numerik],
-    [`name_email_similarity`], [Numerik],
-    [`prev_address_months_count`], [Numerik],
-    [`current_address_months_count`], [Numerik],
-    [`customer_age`], [Numerik],
-    [`days_since_request`], [Numerik],
-    [`intended_balcon_amount`], [Numerik],
-    [`zip_count_4w`], [Numerik],
-    [`velocity_6h`], [Numerik],
-    [`velocity_24h`], [Numerik],
-    [`velocity_4w`], [Numerik],
-    [`bank_branch_count_8w`], [Numerik],
-    [`date_of_birth_distinct_emails_4w`], [Numerik],
-    [`credit_risk_score`], [Numerik],
-    [`email_is_free`], [Biner],
-    [`phone_home_valid`], [Biner],
-    [`phone_mobile_valid`], [Biner],
-    [`bank_months_count`], [Numerik],
-    [`has_other_cards`], [Biner],
-    [`proposed_credit_limit`], [Numerik],
-    [`foreign_request`], [Biner],
-    [`session_length_in_minutes`], [Numerik],
-    [`keep_alive_session`], [Biner],
-    [`device_distinct_emails_8w`], [Numerik],
-    [`prev_address_months_count_missing`], [Biner],
-    [`bank_months_count_missing`], [Biner],
-    [`current_address_months_count_missing`], [Biner],
-    [`session_length_in_minutes_missing`], [Biner],
-    [`device_distinct_emails_8w_missing`], [Biner],
-    [`payment_type_*` (AA, AB, AC, AD, AE; 5 fitur)], [Biner],
-    [`employment_status_*` (CA, CB, CC, CD, CE, CF, CG; 7 fitur)], [Biner],
-    [`housing_status_*` (BA, BB, BC, BD, BE, BF, BG; 7 fitur)], [Biner],
-    [`source_*` (INTERNET, TELEAPP; 2 fitur)], [Biner],
-    [`device_os_*` (linux, macintosh, other, windows, x11; 5 fitur)], [Biner],
+    columns: (auto, auto, auto),
+    table.header([Fitur], [Tipe data], [Deskripsi]),
+    [`prev_address_months_count_missing`], [Biner], [Indikator missing untuk lama tinggal di alamat sebelumnya (bernilai −1 pada data asli)],
+    [`phone_home_valid`], [Biner], [Validitas nomor telepon rumah yang diberikan pemohon],
+    [`has_other_cards`], [Biner], [Pemohon memiliki kartu lain di bank yang sama],
+    [`housing_status_BA`], [Biner], [Status tempat tinggal pemohon kategori BA (kode kategori dianonimkan)],
+    [`keep_alive_session`], [Biner], [Pemohon memilih tetap login selama sesi aplikasi],
   ),
-  caption: [Fitur dan tipe data BAF setelah preprocessing],
+  caption: [Lima fitur terpenting BAF berdasarkan nilai SHAP],
 ) <tab-4-fitur-baf>
 
 == Perbandingan Performa Antar Paradigma Agregasi
@@ -1663,10 +1593,28 @@ diterapkan pada `Time` dan `Amount`.
 === Performa AUPRC dan Recall\@5%FPR Antar Dataset dan Kondisi
 
 Perbandingan performa antar paradigma agregasi dinilai menggunakan dua metrik
-penilaian yaitu AUPRC yang menilai kinerja model secara keseluruhan serta
-Recall\@5%FPR yang mengukur persentase kasus fraud yang berhasil dideteksi ketika
+penilaian yaitu AUPRC yang menilai performa model secara keseluruhan serta
+Recall\@5%FPR yang mengukur proporsi kasus fraud yang berhasil dideteksi ketika
 tingkat false positive rate dibatasi maksimal 5% atau dengan kata lain yang menilai
 kemampuan model mendeteksi fraud pada satu kondisi operasional tertentu.
+
+Sebagaimana dijelaskan pada awal bab ini, nilai AUPRC antar dataset tidak dapat langsung dibandingkan karena masing-masing dataset memiliki rasio fraud dan batas bawah AUPRC yang berbeda. Oleh karena itu, @fig-4-auprc-boxplot menyajikan distribusi nilai AUPRC seluruh konfigurasi pada masing-masing dataset untuk memberikan gambaran yang lebih umum mengenai variasi hasil yang diperoleh.
+
+#figure(
+  image("resources/fig-4-auprc-boxplot.png"),
+  caption: [Distribusi AUPRC test seluruh konfigurasi per dataset],
+) <fig-4-auprc-boxplot>
+
+Berdasarkan @fig-4-auprc-boxplot, PaySim menunjukkan rentang hasil yang paling
+lebar, dengan nilai AUPRC pada beberapa konfigurasi mendekati 1,0, tetapi juga
+mengalami penurunan hingga sekitar 0,3 pada konfigurasi tertentu. ULB menunjukkan
+hasil yang relatif lebih konsisten dengan sebagian besar nilai AUPRC berada pada
+kisaran 0,7–0,8. Sementara itu, BAF memiliki nilai AUPRC yang secara numerik
+lebih rendah dan terkonsentrasi pada kisaran 0,1–0,17. Perbedaan tersebut tidak
+secara langsung menunjukkan bahwa suatu dataset lebih mudah atau lebih sulit
+dibandingkan dataset lainnya hanya berdasarkan nilai AUPRC, tetapi menunjukkan
+bahwa karakteristik data dan tingkat kesulitan deteksi fraud pada masing-masing
+dataset menghasilkan pola performa yang berbeda.
 
 #figure(
   kind: table,
@@ -1716,40 +1664,7 @@ kemampuan model mendeteksi fraud pada satu kondisi operasional tertentu.
   caption: [AUPRC test pada PaySim tanpa SMOTE],
 ) <tab-4-auprc-paysim>
 
-@tab-4-auprc-ulb, @tab-4-auprc-baf, dan @tab-4-auprc-paysim menyajikan hasil AUPRC
-pada dataset ULB, BAF, dan PaySim secara berurutan. Sebagaimana dijelaskan
-sebelumnya, nilai AUPRC antar dataset tidak dapat langsung dibandingkan karena
-masing-masing dataset memiliki tingkat prevalensi fraud dan batas bawah AUPRC
-yang berbeda. Oleh karena itu, @fig-4-auprc-boxplot menyajikan distribusi nilai
-AUPRC seluruh konfigurasi pada masing-masing dataset untuk memberikan gambaran
-yang lebih umum mengenai variasi hasil yang diperoleh.
-
-Berdasarkan @fig-4-auprc-boxplot, PaySim menunjukkan rentang hasil yang paling
-lebar, dengan nilai AUPRC pada beberapa konfigurasi mendekati 1,0, tetapi juga
-mengalami penurunan hingga sekitar 0,3 pada konfigurasi tertentu. ULB menunjukkan
-hasil yang relatif lebih konsisten dengan sebagian besar nilai AUPRC berada pada
-kisaran 0,7–0,8. Sementara itu, BAF memiliki nilai AUPRC yang secara numerik
-lebih rendah dan terkonsentrasi pada kisaran 0,1–0,16. Perbedaan tersebut tidak
-secara langsung menunjukkan bahwa suatu dataset lebih mudah atau lebih sulit
-dibandingkan dataset lainnya hanya berdasarkan nilai AUPRC, tetapi menunjukkan
-bahwa karakteristik data dan tingkat kesulitan deteksi fraud pada masing-masing
-dataset menghasilkan pola performa yang berbeda.
-
-#figure(
-  image("resources/fig-4-auprc-boxplot.png"),
-  caption: [Distribusi AUPRC test seluruh konfigurasi per dataset],
-) <fig-4-auprc-boxplot>
-
-Dari hasil tersebut dapat dilihat bahwa pengaruh federated terhadap performa tidak
-mutlak melainkan utamanya bergantung pada model yang digunakan serta dataset dan
-juga kondisi partisi federated. Pada ketiga dataset, performa model dengan dasar
-tree (GBM dan FedXGBllr) bertahan dari kondisi terpusat ke kondisi federated
-dengan performa yang masih cukup baik dibandingkan model-model lainnya bergantung
-pada dataset. Sebaliknya, performa model berbasis deep learning cenderung menurun
-dari kondisi terpusat ke kondisi federated terutama pada partisi Non-IID. Maka
-dari itu, efek federated terhadap performa dapat dipahami bergantung pada interaksi
-beberapa variabel sekaligus, yakni model dan dataset yang digunakan serta kondisi
-partisinya.
+Arah perubahan performa dari kondisi terpusat ke kondisi federated berbeda antar model dan dataset. @tab-4-auprc-ulb, @tab-4-auprc-baf, dan @tab-4-auprc-paysim menyajikan hasil AUPRC pada dataset ULB, BAF, dan PaySim secara berurutan. Penurunan yang konsisten pada model deep learning hanya terjadi pada PaySim kondisi Non-IID, yaitu FFD dari 0,745 menjadi 0,647 dan BERT dari 0,830 menjadi 0,752, sedangkan pada kondisi IID keduanya justru meningkat. Sebaliknya, pada ULB, FFD dan BERT meningkat pada kedua kondisi federated, yaitu FFD dari 0,788 menjadi 0,795–0,816 dan BERT dari 0,774 menjadi 0,809–0,820. Pada dataset yang sama, model berbasis tree justru menurun. GBM turun dari 0,761 menjadi 0,698–0,726, sedangkan FedXGBllr mencapai 0,783–0,788 dibandingkan XGBoost terpusat sebesar 0,838. Adapun pada PaySim, kedua model berbasis tree bertahan pada 0,995–0,996. Pada BAF, perubahan FFD, BERT, dan kedua model berbasis tree tidak melebihi 0,01, kecuali GBM pada kondisi IID yang turun dari 0,161 menjadi 0,137. Selisih terbesar antara AUPRC model federated terbaik dan model terpusat terbaik terjadi pada ULB, yaitu 2,2% (0,820 dibandingkan 0,838). Maka dari itu, efek federated terhadap performa dapat dipahami bergantung pada interaksi beberapa variabel sekaligus, yakni model dan dataset yang digunakan serta kondisi partisinya.
 
 #figure(
   kind: table,
@@ -1809,78 +1724,66 @@ dalam hal fraud detection.
 
 Kedua metrik baik AUPRC dan Recall\@5%FPR secara umum menunjukkan karakteristik
 yang sama dalam menilai performa masing-masing sel. Perbedaan antar kedua metrik
-ini terjadi di mana nilai AUPRC yang buruk tetapi kemampuan deteksi masih memadai
-yang ditandai oleh nilai Recall\@5%FPR yang cukup baik. Hal ini dapat terjadi
+ini terjadi ketika nilai AUPRC buruk tetapi kemampuan deteksi masih memadai, yang ditandai oleh nilai Recall\@5%FPR yang cukup baik. Hal ini dapat terjadi
 karena kombinasi antara model dan dataset dapat menghasilkan nilai keseluruhan yang
-baik namun buruk pada wilayah presisi tinggi atau sebaliknya. Oleh karena perbedaan
-ini maka kedua metrik digunakan secara berdampingan.
+baik namun buruk pada wilayah presisi tinggi atau sebaliknya. Oleh karena perbedaan ini, kedua metrik digunakan secara berdampingan.
 
-Sebagai pelengkap kedua metrik utama, @tab-4-cal-slope menyajikan calibration
-slope pada seluruh konfigurasi yang dievaluasi.
+=== Performa Antar Paradigma Agregasi
+
+Paradigma tree ensemble aggregation pada model FedXGBllr menunjukkan performa yang lebih baik daripada performa paradigma agregasi FedAvg pada model parametrik LR dan SVM. @tab-4-best-fl merangkum AUPRC federated terbaik setiap model beserta kondisi yang menghasilkannya. Performa terbaik AUPRC LR dan SVM pada PaySim diraih pada nilai 0,656 dan 0,632 dalam kondisi IID dengan SMOTE sedangkan FedXGBllr pada PaySim mencapai 0,996 pada kondisi IID dan 0,995 pada kondisi Non-IID. Adapun pada ULB, performa terbaik LR dan SVM diraih pada nilai 0,772 dengan SMOTE dan 0,743 tanpa SMOTE, sedangkan performa terbaik FedXGBllr diraih pada nilai 0,816 dengan SMOTE. FedXGBllr secara keseluruhan memiliki performa AUPRC lebih baik daripada performa paradigma agregasi FedAvg.
+
+#figure(
+  kind: table,
+  table(
+    columns: (auto, auto, auto, auto, auto),
+    table.header([Paradigma agregasi], [Model], [ULB], [BAF], [PaySim]),
+    table.cell(rowspan: 2)[FedAvg], [LR], [0,772 (Non-IID, SMOTE)], [0,144 (IID)], [0,656 (IID, SMOTE)],
+    [SVM], [0,743 (Non-IID)], [0,119 (Non-IID)], [0,632 (IID, SMOTE)],
+    [Best-model selection], [GBM], [0,827 (Non-IID, SMOTE)], [0,162 (Non-IID)], [0,996 (Non-IID)],
+    table.cell(rowspan: 2)[Accuracy-weighted FedAvg], [FFD], [0,819 (Non-IID, SMOTE)], [0,159 (IID)], [0,833 (IID, SMOTE)],
+    [BERT], [0,836 (IID, SMOTE)], [0,166 (IID)], [0,925 (IID, SMOTE)],
+    [Tree ensemble aggregation], [FedXGBllr], [0,816 (IID, SMOTE)], [0,152 (Non-IID)], [0,996 (IID, SMOTE)],
+  ),
+  caption: [AUPRC test federated terbaik setiap model beserta kondisinya],
+) <tab-4-best-fl>
+
+Paradigma agregasi accuracy-weighted FedAvg pada model deep learning, yaitu FFD dan
+BERT apabila dibandingkan dengan model FedXGBllr memiliki karakteristik yang
+berbeda. Model deep learning seperti FFD dan BERT menunjukkan performa AUPRC yang lebih baik
+daripada model FedXGBllr pada kondisi partisi data IID tanpa SMOTE di BAF dan ULB. Hal ini ditunjukkan oleh
+perolehan nilai 0,159 dan 0,166 oleh model FFD dan BERT dibandingkan nilai 0,148
+oleh model FedXGBllr pada dataset BAF kondisi partisi IID. Berbeda halnya pada
+kondisi partisi data Non-IID, penurunan performa yang cukup besar dialami oleh
+model deep learning dengan nilai 0,046 dan 0,049 pada model FFD dan BERT
+dibandingkan nilai 0,140 pada model FedXGBllr pada dataset BAF dengan kondisi
+partisi Non-IID dengan SMOTE. Hal yang serupa terjadi pada dataset PaySim dengan
+kondisi partisi Non-IID tanpa SMOTE di mana model deep learning memperoleh nilai 0,647 dan
+0,752 pada model FFD dan BERT dibandingkan nilai 0,995 pada model FedXGBllr. @tab-4-dl-fx merangkum AUPRC ketiga model pada seluruh kondisi federated beserta penurunan terbesar AUPRC dari kondisi IID ke Non-IID. Hasil
+ini menunjukkan model deep learning yang pada kondisi tertentu dapat menghasilkan performa
+lebih baik daripada model FedXGBllr namun juga memiliki ketahanan yang buruk di
+kondisi lain terutama pada partisi Non-IID di mana FedXGBllr masih dapat
+mempertahankan performanya.
 
 #figure(
   kind: table,
   table(
     columns: (auto, auto, auto, auto, auto, auto, auto),
-    table.header([Kondisi], [LR], [GBM], [FFD], [BERT],
-      [FedXGBllr], [XGBoost]),
-    table.cell(colspan: 7)[*ULB*],
-    [Terpusat, tanpa SMOTE], [0,95], [0,48], [0,93], [0,78], [—], [1,17],
-    [Terpusat, SMOTE], [0,83], [0,72], [0,92], [0,66], [—], [1,12],
-    [Non-IID ($alpha$ = 0,5), tanpa SMOTE], [0,92], [0,45], [0,91], [0,77], [0,96], [—],
-    [Non-IID ($alpha$ = 0,5), SMOTE], [0,83], [0,70], [0,85], [0,54], [0,68], [—],
-    [IID, tanpa SMOTE], [0,93], [0,45], [0,93], [0,82], [0,78], [—],
-    [IID, SMOTE], [0,78], [0,56], [0,95], [0,55], [0,67], [—],
-    table.cell(colspan: 7)[*BAF*],
-    [Terpusat, tanpa SMOTE], [1,04], [1,02], [1,02], [1,29], [—], [1,23],
-    [Non-IID ($alpha$ = 0,5), tanpa SMOTE], [1,86], [1,03], [0,97], [0,88], [1,00], [—],
-    [Non-IID ($alpha$ = 0,5), SMOTE], [0,58], [1,03], [0,28], [0,27], [0,85], [—],
-    [IID, tanpa SMOTE], [1,04], [0,94], [1,01], [0,97], [1,07], [—],
-    table.cell(colspan: 7)[*PaySim*],
-    [Terpusat, tanpa SMOTE], [1,00], [0,91], [0,95], [0,92], [—], [1,47],
-    [Terpusat, SMOTE], [0,97], [1,78], [0,97], [1,28], [—], [1,44],
-    [Non-IID ($alpha$ = 0,5), tanpa SMOTE], [1,36], [1,00], [1,33], [1,13], [2,69], [—],
-    [Non-IID ($alpha$ = 0,5), SMOTE], [1,39], [1,46], [1,30], [4,30], [2,69], [—],
-    [IID, tanpa SMOTE], [1,00], [1,05], [1,05], [1,06], [1,62], [—],
-    [IID, SMOTE], [0,97], [1,82], [1,03], [1,07], [1,80], [—],
+    table.header([Dataset], [Model], [IID tanpa SMOTE], [IID SMOTE],
+      [Non-IID tanpa SMOTE], [Non-IID SMOTE], [$Delta$ penurunan terbesar]),
+    table.cell(rowspan: 3)[ULB], [FFD], [0,795], [0,804], [0,816], [0,819], [—],
+    [BERT], [0,809], [*0,836*], [0,820], [*0,815*], [−2,5%],
+    [FedXGBllr], [0,788], [*0,816*], [0,783], [*0,806*], [−1,3%],
+    table.cell(rowspan: 3)[BAF], [FFD], [*0,159*], [—], [0,157], [*0,046*], [−71,3%],
+    [BERT], [*0,166*], [—], [0,166], [*0,049*], [−70,8%],
+    [FedXGBllr], [*0,148*], [—], [0,152], [*0,140*], [−5,1%],
+    table.cell(rowspan: 3)[PaySim], [FFD], [0,750], [*0,833*], [0,647], [*0,663*], [−20,4%],
+    [BERT], [0,884], [*0,925*], [0,752], [*0,714*], [−22,8%],
+    [FedXGBllr], [0,996], [*0,996*], [0,995], [*0,995*], [−0,1%],
   ),
-  caption: [Calibration slope test per model dan kondisi pada ketiga dataset],
-) <tab-4-cal-slope>
+  caption: [AUPRC test FFD, BERT, dan FedXGBllr pada setiap kondisi federated],
+) <tab-4-dl-fx>
 
-Calibration slope FedXGBllr berada pada rentang 0,67–2,69 dengan median 1,00 sehingga sebanding dengan model federated lainnya. Slope yang jauh di atas 1 hanya muncul pada PaySim, yaitu 1,62–2,69, sedangkan pada ULB dan BAF slope berada pada rentang 0,67–1,07. Slope di atas 1 pada PaySim juga terlihat pada GBM dan LR. Calibration slope di atas 1 berarti probabilitas prediksi kurang bervariasi dibandingkan risiko yang teramati, bukan berarti kemampuan model mengurutkan risiko buruk. Adapun slope 0,67 dan 0,68 pada ULB dengan SMOTE menunjukkan probabilitas yang sedikit terlalu ekstrem setelah oversampling. Pola ini juga terlihat pada LR di ULB, yang slope-nya turun dari 0,92–0,93 tanpa SMOTE menjadi 0,78–0,83 dengan SMOTE.
-
-Model federated lainnya, yaitu LR, GBM, FFD, dan BERT, memperoleh median calibration slope antara 0,88 dan 1,00, sedangkan XGBoost terpusat memperoleh 1,23. Pengecualian terjadi pada FFD dan BERT di BAF kondisi Non-IID dengan SMOTE yang memperoleh slope sebesar 0,28 dan 0,27. Slope di bawah 1 tersebut menunjukkan bahwa perbedaan probabilitas prediksi terlalu ekstrem dibandingkan perbedaan risiko yang teramati. Kedua konfigurasi tersebut juga mengalami penurunan AUPRC sebesar 70,9% dan 70,7% setelah SMOTE. Dengan demikian, kemampuan mengurutkan transaksi berdasarkan risiko melemah bersamaan dengan buruknya kalibrasi probabilitas. Hal ini menunjukkan bahwa penilaian model perlu mempertimbangkan kemampuan mengurutkan risiko dan ketepatan probabilitas secara terpisah.
-
-=== Performa Antar Paradigma Agregasi
-
-Paradigma agregasi tree ensemble pada model FedXGBllr menunjukkan performa yang
-lebih baik daripada performa paradigma agregasi FedAvg pada model parametrik LR dan
-SVM. Performa terbaik AUPRC LR dan SVM pada PaySim diraih pada nilai 0,656 dan
-0,632 dalam kondisi IID dengan SMOTE sedangkan FedXGBllr pada
-PaySim mencapai 0,996 pada kondisi IID dan 0,995 pada kondisi Non-IID.
-Adapun pada ULB, performa terbaik LR dan SVM diraih pada nilai 0,772 dengan SMOTE dan 0,743
-sedangkan performa terbaik FedXGBllr diraih pada nilai 0,816 dengan SMOTE. FedXGBllr secara
-keseluruhan memiliki performa AUPRC lebih baik daripada performa paradigma agregasi
-FedAvg.
-
-Paradigma agregasi accuracy-weighted FedAvg pada model deep learning, yaitu FFD dan
-BERT apabila dibandingkan dengan model FedXGBllr memiliki karakteristik yang
-berbeda. Model deep learning seperti FFD dan BERT menunjukkan performa AUPRC yang lebih baik
-daripada model FedXGBllr pada kondisi partisi data IID. Hal ini ditunjukkan oleh
-perolehan nilai 0,159 dan 0,166 oleh model FFD dan BERT dibandingkan nilai 0,148
-oleh model FedXGBllr pada dataset BAF kondisi partisi IID. Berbeda halnya pada
-kondisi partisi data Non-IID, penurunan performa yang cukup signifikan dialami oleh
-model deep learning dengan nilai 0,046 dan 0,049 pada model FFD dan BERT
-dibandingkan nilai 0,140 pada model FedXGBllr pada dataset BAF dengan kondisi
-partisi Non-IID dengan SMOTE. Hal yang serupa terjadi pada dataset PaySim dengan
-kondisi partisi Non-IID tanpa SMOTE di mana model deep learning memperoleh nilai 0,647 dan
-0,752 pada model FFD dan BERT dibandingkan nilai 0,995 pada model FedXGBllr. Hasil
-ini menunjukkan model deep learning yang pada kondisi tertentu dapat menghasilkan performa
-lebih baik daripada model FedXGBllr namun juga memiliki stabilitas yang buruk di
-kondisi lain terutama pada partisi Non-IID di mana FedXGBllr masih dapat
-mempertahankan stabilitasnya.
-
-Secara keseluruhan, performa antar paradigma agregasi bergantung pada karakteristik dataset, distribusi data, dan metrik penilaian yang digunakan. FedXGBllr dengan tree ensemble aggregation mengungguli LR dan SVM dengan FedAvg pada ketiga dataset. Pada BAF, FedXGBllr masih berada di bawah capaian terbaik GBM, FFD, dan BERT. Pada ULB, FedXGBllr berada di bawah GBM dan BERT, sedangkan dengan FFD hampir setara, yaitu 0,816 dan 0,819. Namun di lain sisi, FFD dan BERT dengan accuracy-weighted FedAvg memiliki ketahanan yang buruk terhadap partisi data Non-IID, sedangkan FedXGBllr masih dapat mempertahankan performanya pada kondisi tersebut.
+Secara keseluruhan, performa antar paradigma agregasi bergantung pada karakteristik dataset, distribusi data, dan metrik penilaian yang digunakan. FedXGBllr dengan tree ensemble aggregation mengungguli LR dan SVM dengan FedAvg pada ketiga dataset. Pada BAF, FedXGBllr masih berada di bawah capaian terbaik GBM, FFD, dan BERT. Pada ULB, FedXGBllr berada di bawah GBM dan BERT, sedangkan dengan FFD hampir setara, yaitu 0,816 dan 0,819. Di sisi lain, FFD dan BERT dengan accuracy-weighted FedAvg memiliki ketahanan yang buruk terhadap partisi data Non-IID pada PaySim dan pada BAF dengan SMOTE, sedangkan FedXGBllr masih dapat mempertahankan performanya pada kondisi tersebut.
 
 === Analisis Performa pada Dataset BAF
 
@@ -1891,7 +1794,7 @@ PaySim dan ULB, yaitu 0,997 dengan SMOTE dan 0,838. Apabila mempertimbangkan bat
 tiap-tiap dataset, maka diperoleh BAF dengan nilai terbaik 15 kali batas bawah
 dibandingkan dengan PaySim dengan nilai terbaik 773 kali batas bawah dengan SMOTE dan ULB dengan
 nilai terbaik 484 kali batas bawah. #cite(<dong2026fcorr>, form: "prose") memperoleh
-hasil AUPRC pada dataset BAF yang sama disajikan pada @tab-4-baf-auprc-bench
+hasil AUPRC pada dataset BAF yang sama sebagaimana disajikan pada @tab-4-baf-auprc-bench.
 
 #figure(
   kind: table,
@@ -1905,7 +1808,7 @@ hasil AUPRC pada dataset BAF yang sama disajikan pada @tab-4-baf-auprc-bench
     [FCorrTransformer], [0,1458], [terpusat],
     [FT-Transformer + CAR], [0,1602], [terpusat],
     [FT-Transformer], [0,1607], [terpusat],
-    table.cell(rowspan: 7)[Studi ini],
+    table.cell(rowspan: 7)[Penelitian ini],
     [BERT], [*0,1663*], [federated, IID],
     [GBM], [0,1620], [federated, Non-IID ($alpha$ = 0,5)],
     [FFD], [0,1592], [federated, IID],
@@ -1928,20 +1831,18 @@ bergantung pada kondisi partisi. Selain itu, perbandingan ini menunjukkan bahwa
 performa pada dataset BAF yang lebih buruk daripada dataset lainnya memang
 merupakan tantangan dari dataset BAF itu sendiri.
 
-Hasil ini sekilas tampak bertolak belakang dengan fakta bahwa dataset BAF memiliki
-fraud rate yang paling tinggi di antara dataset lainnya dalam penelitian ini. Nilai
-fraud rate dataset BAF adalah 1,1% dibandingkan nilai fraud rate dataset ULB
-sebesar 0,172% yang berarti nilai fraud rate BAF adalah 6,4 kali lebih besar
-daripada ULB. Namun hasil performa AUPRC yang diperoleh menunjukkan dataset BAF
+Hasil ini sekilas tampak bertolak belakang dengan fakta bahwa dataset BAF memiliki rasio fraud yang paling tinggi di antara dataset lainnya dalam penelitian ini. Nilai rasio fraud dataset BAF adalah 1,1% dibandingkan nilai rasio fraud dataset ULB
+sebesar 0,173% yang berarti nilai rasio fraud BAF adalah 6,4 kali lebih besar
+daripada ULB. Namun, hasil performa AUPRC yang diperoleh menunjukkan dataset BAF
 mencapai 15 kali batas bawah dibandingkan ULB yang mencapai 484 kali batas bawah.
-Analisis menunjukkan bahwa perbedaan ini disebabkan oleh separabilitas kelas di mana
-meskipun kelas minoritas BAF banyak namun mayoritas merupakan outlier sehingga
-tidak membentuk pola yang bermakna. Analisis ini didukung oleh bukti berupa
-tipologi contoh minoritas sebagaimana pada @fig-typology dan @tab-typology @napierala2016types.
+Perbedaan ini dapat dijelaskan oleh separabilitas kelas. Meskipun kelas minoritas
+BAF banyak, sebagian besar sampelnya merupakan outlier sehingga tidak membentuk
+pola yang bermakna. Analisis ini didukung oleh bukti berupa
+tipologi sampel minoritas sebagaimana pada @fig-typology dan @tab-typology @napierala2016types.
 
 #figure(
   image("resources/fig-4-2-minority-typology.png"),
-  caption: [Distribusi tipe contoh minoritas (k = 5 tetangga terdekat) per dataset.],
+  caption: [Distribusi tipe sampel minoritas (k = 5 tetangga terdekat) per dataset.],
 ) <fig-typology>
 
 #figure(
@@ -1954,7 +1855,7 @@ tipologi contoh minoritas sebagaimana pada @fig-typology dan @tab-typology @napi
     [BAF], [55], [0,3%], [6,6%], [19,3%], [73,8%], [*93,1%*],
     [PaySim], [13], [57,6%], [10,7%], [7,8%], [24,0%], [*31,8%*],
   ),
-  caption: [Tipologi contoh minoritas],
+  caption: [Tipologi sampel minoritas],
 ) <tab-typology>
 
 == Pengaruh Heterogenitas Distribusi Data dan Penanganan Class Imbalance
@@ -1963,7 +1864,7 @@ tipologi contoh minoritas sebagaimana pada @fig-typology dan @tab-typology @napi
 
 Analisis pengaruh heterogenitas distribusi data dilakukan pada penelitian tanpa
 SMOTE terlebih dahulu agar dampak heterogenitas dapat ditangkap secara
-terisolasi. Pada hal ini, perbandingan dilakukan pada @tab-4-auprc-ulb, @tab-4-auprc-baf,
+terisolasi. Dalam hal ini, perbandingan dilakukan pada @tab-4-auprc-ulb, @tab-4-auprc-baf,
 dan @tab-4-auprc-paysim kolom IID dan Non-IID.
 Perbandingan ini menunjukkan bahwa heterogenitas distribusi data tidak secara
 langsung menurunkan performa bahkan dalam beberapa kondisi justru sebaliknya.
@@ -2002,17 +1903,17 @@ Ringkasan kedua kolom tersebut disajikan pada @tab-4-iid-noniid.
 
 Arah pengaruh heterogenitas distribusi data berbeda antar model dan dataset. SVM meningkat tajam pada kondisi Non-IID di BAF dan PaySim, yaitu sebesar 40,8% dan 85,4%, sedangkan GBM meningkat sebesar 4,0% pada ULB dan 18,1% pada BAF. Sebaliknya, LR menurun pada BAF dan PaySim sebesar 3,1% dan 1,9%. Pada ULB, perubahan LR, SVM, dan FedXGBllr tidak melebihi 0,6% sehingga tidak menunjukkan arah yang jelas. FedXGBllr relatif stabil pada ketiga dataset dengan perubahan terbesar berupa peningkatan 2,4% pada BAF. Adapun model deep learning menunjukkan arah yang mengikuti dataset. FFD dan BERT meningkat pada ULB sebesar 2,5% dan 1,3%, tetapi menurun pada BAF dan PaySim.
 
-Pengaruh paling signifikan terhadap performa AUPRC ditunjukkan pada dataset PaySim di mana peningkatan performa model SVM dari 0,311 dalam kondisi IID menjadi 0,577 dalam kondisi Non-IID. Sebaliknya, penurunan terbesar dialami BERT pada PaySim, yaitu dari 0,884 dalam kondisi IID menjadi 0,752 dalam kondisi Non-IID atau turun 14,9%, diikuti FFD pada dataset yang sama yang turun 13,7%. Maka dari itu, pengaruh heterogenitas distribusi data bergantung pada variabel lain dan tidak hanya dirinya sendiri. Arah dari pengaruh heterogenitas distribusi data dipengaruhi oleh model dan agregasi yang digunakan serta pola distribusi data tiap client.
+Pengaruh paling besar terhadap performa AUPRC ditunjukkan pada dataset PaySim, yaitu peningkatan performa model SVM dari 0,311 dalam kondisi IID menjadi 0,577 dalam kondisi Non-IID. Sebaliknya, penurunan terbesar dialami BERT pada PaySim, yaitu dari 0,884 dalam kondisi IID menjadi 0,752 dalam kondisi Non-IID atau turun 14,9%, diikuti FFD pada dataset yang sama yang turun 13,7%. Maka dari itu, pengaruh heterogenitas distribusi data bergantung pada variabel lain dan tidak hanya dirinya sendiri. Arah dari pengaruh heterogenitas distribusi data dipengaruhi oleh model dan agregasi yang digunakan serta pola distribusi data tiap client.
 
 === Pengaruh Penanganan Class Imbalance dengan SMOTE
 
 Pengaruh SMOTE pada kondisi partisi data IID secara keseluruhan memberikan efek
 positif terhadap performa AUPRC pada kedua dataset ULB dan PaySim dengan seluruh
-model terkecuali dengan model SVM pada dataset ULB yang mengalami penurunan
-performa sekitar 1,0% setelah SMOTE. Peningkatan performa AUPRC paling signifikan
+model kecuali model SVM pada dataset ULB yang mengalami penurunan
+performa sekitar 1,0% dan FedXGBllr pada dataset PaySim yang tidak berubah setelah SMOTE. Peningkatan performa AUPRC paling besar
 sebesar 103,2% setelah SMOTE dialami pada dataset PaySim dengan model SVM. Tidak
-ada model atau agregasi tertentu yang memperoleh peningkatan yang lebih signifikan.
-Besar pengaruh SMOTE dalam kondisi IID bergantung pada performa awal sebelum SMOTE
+ada model atau agregasi tertentu yang memperoleh peningkatan yang lebih besar.
+Besar pengaruh SMOTE dalam kondisi IID cenderung bergantung pada performa awal sebelum SMOTE
 dan bukan bergantung pada model atau agregasi. Hasil ini menunjukkan bahwa dalam
 kondisi IID di mana distribusi data tiap client homogen, penanganan class imbalance
 dengan SMOTE umumnya memberikan pengaruh positif. @tab-4-iid-smote menunjukkan efek
@@ -2045,9 +1946,10 @@ SMOTE pada kondisi IID untuk dataset ULB dan PaySim.
 Pada kondisi data Non-IID, pengaruh SMOTE beragam untuk dataset PaySim dan ULB
 di mana SMOTE cenderung memberikan efek positif untuk dataset ULB dan sebaliknya
 cenderung memberikan efek negatif untuk dataset PaySim. Adapun SMOTE secara
-menyeluruh memberikan efek negatif untuk dataset BAF. Terkecuali untuk model GBM
-yang tidak terpengaruh oleh efek SMOTE, model lainnya mengalami penurunan performa
-akibat SMOTE. Efek negatif SMOTE untuk dataset BAF-pun beragam namun efeknya dapat
+menyeluruh memberikan efek negatif untuk dataset BAF. Kecuali untuk model GBM
+yang tidak terpengaruh oleh efek SMOTE karena client yang terpilih sebagai model
+global tidak menerima sampel sintetis, model lainnya mengalami penurunan performa
+akibat SMOTE. Efek negatif SMOTE pada dataset BAF pun beragam namun efeknya dapat
 dikelompokkan per paradigma agregasi. @tab-4-baf-smote menyajikan efek SMOTE pada
 kondisi Non-IID untuk dataset BAF dikelompokkan menurut paradigma agregasi.
 
@@ -2070,11 +1972,11 @@ kondisi Non-IID untuk dataset BAF dikelompokkan menurut paradigma agregasi.
 ) <tab-4-baf-smote>
 
 Model GBM dengan agregasi best-model selection tidak mengalami penurunan performa
-setelah SMOTE. Adapun agregasi tree ensemble mengalami penurunan 7,3% yang
+setelah SMOTE. Tree ensemble aggregation mengalami penurunan 7,3% yang
 merupakan penurunan terkecil di antara agregasi lainnya. Model-model parametrik LR
 dan SVM dengan agregasi FedAvg masing-masing mengalami penurunan 30,5% dan 31,9%.
 Adapun model deep learning FFD dan BERT dengan agregasi accuracy-weighted FedAvg
-mengalami penurunan paling signifikan yaitu 70,9% dan 70,7%. Urutan efek negatif
+mengalami penurunan paling besar yaitu 70,9% dan 70,7%. Urutan efek negatif
 SMOTE terhadap kelompok agregasi ini sama apabila diukur dengan metrik
 Recall\@5%FPR sebagaimana pada @tab-4-baf-smote-rfpr. Hal ini menunjukkan bahwa
 efek SMOTE juga bergantung pada agregasi model Federated Learning.
@@ -2115,16 +2017,14 @@ menghasilkan performa metrik lokal yang sangat baik dan proses agregasi
 menggabungkannya dengan model global yang pada akhirnya dampaknya terlihat pada
 performa metrik global.
 
-Besarnya dampak tersebut juga kemudian bergantung pada variabel lain, terutama
-aturan agregasi model. Hal ini yang menyebabkan perbedaan penurunan performa AUPRC
-pada kondisi Non-IID untuk dataset BAF per aturan agregasi. Penurunan terburuk
-sekitar 70% terjadi pada model dengan aturan agregasi accuracy-weighted FedAvg
+Besarnya dampak tersebut juga kemudian bergantung pada variabel lain, terutama paradigma agregasi model. Hal ini yang menyebabkan perbedaan penurunan performa AUPRC
+pada kondisi Non-IID untuk dataset BAF per paradigma agregasi. Penurunan terburuk
+sekitar 70% terjadi pada model dengan paradigma agregasi accuracy-weighted FedAvg
 karena client lokal dengan imbalance ekstrem yang telah mengalami oversampling oleh
 SMOTE menghasilkan performa lokal yang sangat baik sehingga bobotnya menjadi besar
 dalam agregasi ini. Hal ini pada akhirnya bersifat menyesatkan dan menghasilkan
 performa global yang buruk. Maka dari itu, dalam Federated Learning, penanganan
-class imbalance tidak terlepas dari distribusi data dan juga aturan agregasi yang
-digunakan.
+class imbalance tidak terlepas dari distribusi data dan juga paradigma agregasi yang digunakan.
 
 == Interpretabilitas Model <sec-hasil-rq3>
 
@@ -2149,11 +2049,11 @@ peringkat tanpa bobot dan berbobot antar client untuk setiap model.
   caption: [Korelasi peringkat berbobot antar client],
 ) <fig-4-rq3-weighted>
 
-Model LR dan SVM memperoleh median korelasi sebesar 0,9845 dan 0,9895, diikuti GBM sebesar 0,9774. Adapun FFD, BERT, dan FedXGBllr memperoleh median sebesar 0,9665, 0,9588, dan 0,9704. Nilai tersebut menunjukkan bahwa secara umum urutan kepentingan fitur masih memiliki kesamaan yang tinggi antar client. Namun, median yang tinggi belum menggambarkan seluruh kondisi sebagaimana terlihat pada BERT yang memiliki rentang dari 0,7357 hingga 0,9950. Maka dari itu, karakteristik interpretabilitas perlu dilihat bersama dengan variasinya antar dataset dan kondisi partisi.
+Model LR dan SVM memperoleh median korelasi peringkat berbobot sebesar 0,9845 dan 0,9895, diikuti GBM sebesar 0,9774. Adapun FFD, BERT, dan FedXGBllr memperoleh median sebesar 0,9665, 0,9588, dan 0,9704. Nilai tersebut menunjukkan bahwa secara umum urutan kepentingan fitur masih memiliki kesamaan yang tinggi antar client. Namun, median yang tinggi belum menggambarkan seluruh kondisi sebagaimana terlihat pada BERT yang memiliki rentang dari 0,7357 hingga 0,9950. Maka dari itu, karakteristik interpretabilitas perlu dilihat bersama dengan variasinya antar dataset dan kondisi partisi.
 
 Kesamaan lima fitur terpenting menunjukkan pola yang searah pada kelompok LR,
-SVM, dan GBM. Rata-rata indeks Kuncheva mencapai 0,9433 pada SVM, 0,9112 pada LR,
-dan 0,8219 pada GBM. Meskipun model parametrik memiliki nilai lebih tinggi secara
+SVM, dan GBM. Rata-rata indeks Kuncheva mencapai 0,943 pada SVM, 0,911 pada LR,
+dan 0,822 pada GBM. Meskipun model parametrik memiliki nilai lebih tinggi secara
 keseluruhan, perbandingan per dataset menunjukkan bahwa keunggulan tersebut tidak
 berlaku pada seluruh kondisi.
 
@@ -2179,14 +2079,14 @@ berlaku pada seluruh kondisi.
 
 Pada ULB, LR menghasilkan indeks Kuncheva sebesar 1,000 dibandingkan GBM sebesar
 0,742. Sebaliknya, pada PaySim, GBM memperoleh nilai 0,878 yang lebih tinggi
-daripada LR sebesar 0,789. Hasil ini menunjukkan bahwa model linear tidak selalu
-menghasilkan kesamaan fitur terpenting yang lebih tinggi daripada model tree.
+daripada LR sebesar 0,789. Hasil ini menunjukkan bahwa model parametrik tidak selalu
+menghasilkan kesamaan fitur terpenting yang lebih tinggi daripada model berbasis tree.
 Nilai 1,000 pada LR di ULB menunjukkan bahwa himpunan lima fitur terpenting sama
-antar client tetapi tidak berarti urutan maupun besaran atribusi seluruh fiturnya
+antar client tetapi tidak berarti urutan maupun besaran nilai SHAP seluruh fiturnya
 identik.
 
 Secara keseluruhan, model parametrik cenderung memiliki konsistensi feature
-importance yang tinggi sedangkan model tree, deep learning, dan tree ensemble
+importance yang tinggi sedangkan GBM, model deep learning, dan FedXGBllr
 menunjukkan variasi yang lebih bergantung pada dataset dan kondisi partisi.
 Kondisi Non-IID cenderung menurunkan konsistensi tersebut tetapi besarnya
 pengaruh berbeda antar model. Perbedaan ini tidak dapat dikaitkan hanya dengan
@@ -2197,7 +2097,7 @@ penjelasan yang sama pada seluruh client.
 
 === Pengaruh Heterogenitas Distribusi Data dan SMOTE terhadap Interpretasi
 
-Pengaruh heterogenitas distribusi data menunjukkan penurunan rata-rata korelasi peringkat berbobot sebesar 0,023 dari kondisi IID ke Non-IID. Penurunan terjadi pada 22 dari 30 pasangan, dengan nilai p sebesar 0,0017 berdasarkan uji Wilcoxon berpasangan satu sisi. Hasil ini menunjukkan kecenderungan penurunan kesamaan interpretasi meskipun arah perubahan pada setiap konfigurasi tidak selalu sama.
+Pengaruh heterogenitas distribusi data menunjukkan penurunan rata-rata korelasi peringkat berbobot sebesar 0,023 dari kondisi IID ke Non-IID. Penurunan terjadi pada 22 dari 30 pasangan, dengan nilai p sebesar 0,0017 berdasarkan uji Wilcoxon signed-rank satu arah. Hasil ini menunjukkan kecenderungan penurunan kesamaan interpretasi meskipun arah perubahan pada setiap konfigurasi tidak selalu sama.
 
 Pengaruh tersebut paling konsisten ditemukan pada PaySim, di mana 11 dari 12 pasangan menunjukkan korelasi yang lebih rendah pada kondisi Non-IID dengan rata-rata penurunan sebesar 0,053. Pada BAF, penurunan terjadi pada lima dari enam pasangan, sedangkan pada ULB hanya pada setengah dari pasangan. Besar perubahan pada setiap model dan kondisi disajikan pada @tab-4-rq3-noniid dan @tab-4-rq3-noniid-smote.
 
@@ -2265,7 +2165,8 @@ model mempertahankan performa deteksi tidak menjamin bahwa peringkat fitur yang
 dianggap penting akan tetap konsisten antar client. Karena model global dan
 sampel yang dijelaskan sama bagi seluruh client, penurunan konsistensi ini
 menunjukkan bahwa penjelasan terhadap model yang sama menjadi lebih berbeda antar
-client ketika background lokal berasal dari partisi Non-IID.
+client ketika background lokal berasal dari partisi Non-IID, meskipun model global
+yang dijelaskan juga berbeda antar kedua kondisi.
 
 Pengaruh Non-IID juga terlihat pada kesamaan lima fitur terpenting. Indeks Kuncheva menurun dari kondisi IID ke Non-IID pada 19 dari 30 pasangan, meningkat pada 4 pasangan, dan tidak berubah pada 7 pasangan, dengan rata-rata penurunan sebesar 0,085. Sebagaimana pada korelasi peringkat berbobot, penurunan paling konsisten terjadi pada PaySim, yaitu pada 9 dari 12 pasangan dengan rata-rata penurunan sebesar 0,101. Penurunan terbesar terjadi pada FedXGBllr di BAF tanpa SMOTE, yaitu dari 1,000 menjadi 0,648, diikuti BERT di ULB dengan SMOTE dari 0,904 menjadi 0,568. Pada GBM di ULB tanpa SMOTE, nilainya juga menurun dari 0,688 menjadi 0,544. Sebaliknya, SVM di ULB tanpa SMOTE meningkat dari 0,856 menjadi 1,000, sedangkan LR di ULB tetap memiliki indeks Kuncheva 1,000 pada kedua kondisi.
 
@@ -2343,7 +2244,7 @@ Sejalan dengan korelasi peringkat berbobot, rata-rata penurunan indeks Kuncheva 
     menempatkan `prev_address_months_count_missing`],
 
     [BAF -- SVM], [0,868], [1,000],
-    [Lima fitur terpenting setelah SMOTE terdiri dari empat indikator
+    [Lima fitur terpenting setelah SMOTE terdiri atas empat indikator
     `housing_status` dan `has_other_cards`],
   ),
   caption: [Perubahan konsistensi dan fitur penting setelah SMOTE pada beberapa
@@ -2355,9 +2256,9 @@ terpenting sekaligus mengubah fitur yang dianggap penting, sebagaimana disajikan
 pada @tab-4-rq3-smote. Pada GBM di ULB, `V7` yang sebelumnya berada pada peringkat kedua seluruh client
 tidak lagi termasuk dalam lima fitur terpenting setelah SMOTE. Sebaliknya, `V3`
 masuk pada peringkat ketiga seluruh client. Pada LR di BAF, fitur dominan berubah
-dari indikator ketidaktersediaan riwayat alamat menjadi kategori status tempat
+dari indikator missing riwayat alamat menjadi kategori status tempat
 tinggal pada empat dari lima client, sedangkan satu client lainnya tetap
-menempatkan indikator ketidaktersediaan riwayat alamat pada peringkat pertama.
+menempatkan indikator missing riwayat alamat pada peringkat pertama.
 Hasil ini menunjukkan bahwa SMOTE dapat meningkatkan kesamaan interpretasi dengan
 membentuk kesepakatan terhadap kelompok fitur yang berbeda.
 
@@ -2365,7 +2266,7 @@ Namun, pengaruh positif terhadap konsistensi tidak ditemukan pada seluruh model.
 
 Peningkatan konsistensi juga belum tentu menunjukkan peningkatan kualitas
 deteksi. Pada LR di BAF kondisi Non-IID, indeks Kuncheva meningkat dari 0,868
-menjadi 1,000 sedangkan AUPRC menurun dari sekitar 0,139 menjadi 0,097. Maka dari
+menjadi 1,000 sedangkan AUPRC menurun dari 0,139 menjadi 0,097. Maka dari
 itu, kesepakatan antar client mengenai fitur terpenting perlu dibaca bersama
 dengan isi penjelasan dan performa model. Perubahan setelah SMOTE mencakup model
 yang dilatih serta background yang digunakan sehingga belum dapat dikaitkan hanya
@@ -2374,8 +2275,8 @@ dengan salah satu komponen tersebut.
 === Keterandalan dan Batas Interpretasi Hasil SHAP
 
 Konsistensi interpretasi antar client perlu dibedakan dari konsistensi pengukuran
-SHAP itu sendiri. LR, SVM, dan GBM menghasilkan atribusi yang sama ketika
-perhitungan diulang dengan masukan tetap. Adapun FFD, BERT, dan FedXGBllr
+SHAP itu sendiri. LR, SVM, dan GBM menghasilkan nilai SHAP yang sama ketika
+perhitungan diulang dengan input tetap. Adapun FFD, BERT, dan FedXGBllr
 menggunakan KernelSHAP tersampel sehingga perbedaan hasil dapat berasal dari
 distribusi data antar client maupun variasi sampling. Pengulangan dua seed pada
 client yang sama digunakan untuk mengukur besarnya variasi pengukuran tersebut.
@@ -2384,12 +2285,12 @@ client yang sama digunakan untuk mengukur besarnya variasi pengukuran tersebut.
   kind: table,
   table(
     columns: (auto, auto, auto, auto),
-    table.header([Model], [Median kesepakatan dua seed dalam client],
-      [Median kesepakatan antar client],
+    table.header([Model], [Median kesepakatan dua seed dalam client (Spearman)],
+      [Median kesepakatan antar client (Spearman)],
       [Konfigurasi dengan perbedaan terdeteksi]),
-    [FFD], [0,9996], [0,9665], [11 dari 11],
-    [BERT], [0,9995], [0,9588], [11 dari 11],
-    [FedXGBllr], [0,9974], [0,9704], [8 dari 11],
+    [FFD], [0,9995], [0,9705], [11 dari 11],
+    [BERT], [0,9992], [0,9581], [11 dari 11],
+    [FedXGBllr], [0,9901], [0,9477], [8 dari 11],
   ),
   caption: [Kesepakatan pengulangan dan kesepakatan antar client pada KernelSHAP
   tersampel],
@@ -2397,7 +2298,7 @@ client yang sama digunakan untuk mengukur besarnya variasi pengukuran tersebut.
 
 Kesepakatan dua pengulangan dalam client mendekati 1 pada ketiga model sedangkan
 kesepakatan antar client lebih rendah. Hasil ini menunjukkan bahwa pengulangan
-pada masukan yang sama menghasilkan peringkat yang lebih serupa dibandingkan
+pada input yang sama menghasilkan peringkat yang lebih serupa dibandingkan
 pengukuran menggunakan background client yang berbeda. Berdasarkan prosedur
 pengujian dan koreksi pengujian berganda yang digunakan, 30 dari 33 konfigurasi
 menghasilkan indikasi perbedaan antar client.
@@ -2408,7 +2309,7 @@ menunjukkan perbedaan signifikan belum memberikan bukti yang cukup untuk
 membedakan variasi antar client dari variasi estimator. Hasil tersebut tidak
 langsung berarti bahwa interpretasinya identik atau stabil.
 
-Kesamaan himpunan fitur, urutan fitur, dan besaran atribusi juga memiliki arti
+Kesamaan himpunan fitur, urutan fitur, dan besaran nilai SHAP juga memiliki arti
 yang berbeda. Indeks Kuncheva sebesar 1,000 menunjukkan kesamaan himpunan fitur
 terpilih tetapi tidak memastikan bahwa urutan maupun kontribusi setiap fitur
 sama. Demikian pula, korelasi peringkat yang mendekati 1 menunjukkan urutan yang
@@ -2422,7 +2323,7 @@ tingginya satu nilai kesamaan belum cukup untuk menyatakan kualitas explainabili
 secara menyeluruh. Penilaian perlu mempertimbangkan fitur yang dianggap penting,
 perubahan peringkatnya, serta keterandalan pengukurannya. Temuan ini berlaku pada
 model akhir yang dievaluasi dalam penelitian dan belum mengukur kestabilan
-interpretasi lintas pengulangan pelatihan.
+interpretasi lintas pengulangan training.
 
 = KESIMPULAN DAN SARAN
 
@@ -2431,10 +2332,10 @@ interpretasi lintas pengulangan pelatihan.
 Berdasarkan hasil pengujian dan analisis yang telah dilakukan, diperoleh
 kesimpulan sebagai berikut:
 
-+ Perbandingan performa menunjukkan bahwa FedXGBllr belum menghasilkan keunggulan yang berlaku pada seluruh dataset dan kondisi pengujian. Pada PaySim, FedXGBllr memperoleh AUPRC sekitar 0,996 yang relatif bertahan pada kondisi IID maupun Non-IID dan sebanding dengan GBM. Apabila dibandingkan berdasarkan capaian AUPRC terbaik setiap model dalam kondisi federated, FedXGBllr melampaui LR dan SVM pada ketiga dataset. Namun, pada BAF, AUPRC terbaik FedXGBllr sebesar 0,1515 masih berada di bawah GBM sebesar 0,1620, FFD sebesar 0,1592, dan BERT sebesar 0,1663. Pada ULB, FedXGBllr berada di bawah GBM dan BERT, sedangkan dengan FFD hampir setara, yaitu 0,816 dan 0,819. Dengan demikian, FedXGBllr menunjukkan kemampuan deteksi yang kompetitif dan ketahanan pada sejumlah kondisi heterogen, sedangkan model deep learning dapat memberikan performa lebih tinggi pada kondisi tertentu. Pemilihan model perlu mempertimbangkan karakteristik dataset dan kondisi distribusi data karena tidak terdapat satu model yang selalu memberikan performa terbaik.
++ Perbandingan performa menunjukkan bahwa FedXGBllr belum menghasilkan keunggulan yang berlaku pada seluruh dataset dan kondisi pengujian. Pada PaySim, FedXGBllr memperoleh AUPRC sekitar 0,996 yang relatif bertahan pada kondisi IID maupun Non-IID dan sebanding dengan GBM. Apabila dibandingkan berdasarkan capaian AUPRC terbaik setiap model dalam kondisi federated, FedXGBllr melampaui LR dan SVM pada ketiga dataset. Namun, pada BAF, AUPRC terbaik FedXGBllr sebesar 0,152 masih berada di bawah GBM sebesar 0,162, FFD sebesar 0,159, dan BERT sebesar 0,166. Pada ULB, FedXGBllr berada di bawah GBM dan BERT, sedangkan dengan FFD hampir setara, yaitu 0,816 dan 0,819. Dengan demikian, FedXGBllr menunjukkan kemampuan deteksi yang kompetitif dan ketahanan pada sejumlah kondisi heterogen, sedangkan model deep learning dapat memberikan performa lebih tinggi pada kondisi tertentu. Pemilihan model perlu mempertimbangkan karakteristik dataset dan kondisi distribusi data karena tidak terdapat satu model yang selalu memberikan performa terbaik.
 + Heterogenitas distribusi data dan penanganan class imbalance dengan SMOTE
   memberikan pengaruh yang bergantung pada interaksi antara model, distribusi
-  data setiap client, dan aturan agregasi. Kondisi Non-IID tidak selalu
+  data setiap client, dan paradigma agregasi. Kondisi Non-IID tidak selalu
   menurunkan performa. Pada PaySim tanpa SMOTE, AUPRC SVM meningkat dari 0,311
   menjadi 0,577, sedangkan BERT menurun dari 0,884 menjadi 0,752. Penerapan
   SMOTE pada kondisi IID umumnya meningkatkan atau mempertahankan performa pada
@@ -2460,7 +2361,7 @@ kesimpulan sebagai berikut:
   0,880 meskipun AUPRC tetap sekitar 0,996. Selain itu, SMOTE dapat
   meningkatkan kesamaan fitur terpenting tanpa memperbaiki kemampuan deteksi,
   sebagaimana pada LR di BAF kondisi Non-IID yang mengalami peningkatan indeks
-  Kuncheva dari 0,868 menjadi 1,000 disertai penurunan AUPRC dari sekitar 0,139
+  Kuncheva dari 0,868 menjadi 1,000 disertai penurunan AUPRC dari 0,139
   menjadi 0,097. Dengan demikian, ketahanan performa deteksi tidak menjamin
   konsistensi interpretasi antar client, sedangkan kesamaan interpretasi yang
   tinggi belum menunjukkan kualitas deteksi yang lebih baik.
@@ -2470,15 +2371,15 @@ kesimpulan sebagai berikut:
 Berdasarkan hasil penelitian dan keterbatasan yang telah diuraikan, terdapat
 beberapa saran untuk pengembangan penelitian selanjutnya sebagai berikut.
 
-+ Penelitian selanjutnya disarankan mengulang pelatihan menggunakan beberapa
++ Penelitian selanjutnya disarankan mengulang training menggunakan beberapa
   random seed dan melaporkan variasi hasil serta interval kepercayaan. Pengujian
   juga perlu diperluas pada beberapa nilai konsentrasi Dirichlet dan jumlah
   client agar ketahanan performa maupun interpretasi dapat dinilai pada tingkat
   heterogenitas yang berbeda. Pengulangan tersebut diperlukan karena pengulangan
   seed pada SHAP dalam penelitian ini hanya memeriksa variasi estimator dan belum
-  mewakili variasi pelatihan model.
+  mewakili variasi training model.
 
-+ Pengaruh aturan agregasi perlu diuji secara terpisah dari arsitektur model
++ Pengaruh paradigma agregasi perlu diuji secara terpisah dari arsitektur model
   melalui studi ablasi pada model yang sama. Pada FFD dan BERT, pembobotan
   berdasarkan ukuran data dapat dibandingkan dengan pembobotan yang turut
   menggunakan AUPRC lokal. Ukuran data sebelum dan sesudah SMOTE juga perlu
@@ -2491,7 +2392,8 @@ beberapa saran untuk pengembangan penelitian selanjutnya sebagai berikut.
   minimum untuk menjalankan SMOTE belum menunjukkan kecukupan informasi kelas
   minoritas, sehingga aturan kelayakan dan target rasio perlu diuji secara
   empiris. Penelitian lanjutan dapat membandingkan SMOTE dengan random
-  undersampling, cost-sensitive learning, serta SMOTE-NC pada data bertipe
+  undersampling @batista2004balancing, cost-sensitive learning
+  @weiss2007costsensitive, serta SMOTE-NC @chawla2002smote pada data bertipe
   campuran. Perbandingan tersebut perlu memeriksa validitas sampel sintetis dan
   perubahan fitur penting, tanpa mengasumsikan bahwa salah satu metode selalu
   lebih baik.
@@ -2499,11 +2401,11 @@ beberapa saran untuk pengembangan penelitian selanjutnya sebagai berikut.
 + Evaluasi explainability perlu diperluas dengan memisahkan pengaruh perubahan
   model dari pengaruh background. Perbandingan dapat dilakukan dengan
   mempertahankan model ketika background diubah, serta mempertahankan background
-  ketika model hasil pelatihan dibandingkan. Jumlah pengulangan KernelSHAP juga
+  ketika model hasil training dibandingkan. Jumlah pengulangan KernelSHAP juga
   dapat ditambah untuk memeriksa variasi estimator dan kesesuaian asumsi
   pengujian. Selain penjelasan yang mengikuti proporsi kelas, analisis khusus
   pada sampel fraud diperlukan agar ringkasan feature importance tidak terutama
-  merepresentasikan transaksi non-fraud.
+  merepresentasikan transaksi sah.
 
 + Evaluasi performa selanjutnya disarankan menguji ambang klasifikasi yang
   ditetapkan pada validation set. Hal ini diperlukan karena Recall\@5%FPR dalam
@@ -2515,7 +2417,7 @@ beberapa saran untuk pengembangan penelitian selanjutnya sebagai berikut.
 + Pengembangan menuju lingkungan lintas institusi perlu menguji preprocessing dan
   evaluasi yang tidak bergantung pada pengumpulan data terpusat sebagaimana
   penyederhanaan simulasi penelitian ini. Pengukuran biaya komunikasi, waktu
-  pelatihan, serta risiko kebocoran informasi dari model yang dipertukarkan juga
+  training, serta risiko kebocoran informasi dari model yang dipertukarkan juga
   diperlukan. Mekanisme privasi tambahan dapat dievaluasi bersama dampaknya
   terhadap performa dan explainability sebelum hasil penelitian digunakan sebagai
   dasar penerapan operasional.

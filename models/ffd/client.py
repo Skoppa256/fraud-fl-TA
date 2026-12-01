@@ -21,7 +21,8 @@ import torch.nn as nn
 
 from experiments.determinism import torch_deterministic
 from sklearn.metrics import average_precision_score
-from torch.utils.data import DataLoader, TensorDataset
+
+from models.cuda_graphs import train_epochs
 
 from .model import FFDModel
 
@@ -83,23 +84,11 @@ class FFDClient(fl.client.NumPyClient):
 
         torch_deterministic()
         torch.manual_seed(self.seed)
-        dataset = TensorDataset(
-            torch.from_numpy(x.astype(np.float32)),
-            torch.from_numpy(y.astype(np.int64)),  # CrossEntropyLoss needs int64
-        )
-        loader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
-
         optimizer = torch.optim.SGD(self.model.parameters(), lr=lr)
         criterion = nn.CrossEntropyLoss()
-
-        self.model.train()
-        for _ in range(local_epochs):
-            for xb, yb in loader:
-                xb, yb = xb.to(self.model.device), yb.to(self.model.device)
-                optimizer.zero_grad()
-                loss = criterion(self.model(xb), yb)
-                loss.backward()
-                optimizer.step()
+        # Same shuffled batches and updates as DataLoader(shuffle=True), bit for
+        # bit; on a GPU each step is replayed from a CUDA graph (models/cuda_graphs.py).
+        train_epochs(self.model, x, y, batch_size, local_epochs, optimizer, criterion)
 
     def _compute_local_auprc(self, x: np.ndarray, y: np.ndarray) -> float:
         if len(np.unique(y)) < 2:

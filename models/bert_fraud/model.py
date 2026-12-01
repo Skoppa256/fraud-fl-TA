@@ -111,13 +111,9 @@ class BertFraudModel(nn.Module):
         """Inference on numpy array. Returns (N, 2) softmax probabilities.
 
         Processes in chunks to avoid OOM on large val/test sets (~945K rows).
+        On a GPU, full chunks replay a CUDA graph; same values, see
+        models/cuda_graphs.py.
         """
-        self.eval()
-        results = []
-        with torch.no_grad():
-            for start in range(0, len(x_np), batch_size):
-                chunk = x_np[start : start + batch_size].astype(np.float32)
-                x = torch.from_numpy(chunk).to(self.device)
-                probs = torch.softmax(self.forward(x), dim=1).cpu().numpy()
-                results.append(probs)
-        return np.concatenate(results, axis=0)
+        from models.cuda_graphs import predict_proba
+
+        return predict_proba(self, x_np, batch_size)

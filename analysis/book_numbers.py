@@ -17,7 +17,7 @@ Sources (read only):
 where <root> is results/ (the record) or results/seeds/seed<N>/.
 
 Rounding (reproduces the book): AUPRC, Recall@5%FPR, correlations and
-Kuncheva to 3 decimals half-up; calibration slope to 2; medians of correlation
+Kuncheva to 3 decimals half-up; medians of correlation
 and the two-seed agreement to 4. A relative change (%) is computed from the
 unrounded values, 1 decimal. A SHAP-table delta is the difference of the
 already rounded values. Indonesian format: decimal comma, typographic minus.
@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import re
 import statistics
 import sys
@@ -100,6 +101,7 @@ def read(path: Path):
 
 class Perf:
     def __init__(self, path: Path):
+        self.root = path.parent
         self.rows = read(path)
         if len(self.rows) != 96:
             fail(f"{path}: expected 96 cells, found {len(self.rows)}")
@@ -127,6 +129,7 @@ class Perf:
 
 class Shap:
     def __init__(self, path: Path):
+        self.root = path.parent
         rows = read(path)
         self.main = [r for r in rows if r["bg"] == "local"
                      and r["explainer"] in ("linear", "tree", "kernel")
@@ -169,38 +172,6 @@ def t_metric(P, ds, col):
     return rows
 
 
-CAL_ROWS = {
-    "creditcard": [("centralized", "none", "Terpusat, tanpa SMOTE"),
-                   ("centralized", "smote", "Terpusat, SMOTE"),
-                   ("dirichlet", "none", f"{NONIID}, tanpa SMOTE"),
-                   ("dirichlet", "smote", f"{NONIID}, SMOTE"),
-                   ("iid", "none", "IID, tanpa SMOTE"),
-                   ("iid", "smote", "IID, SMOTE")],
-    "baf": [("centralized", "none", "Terpusat, tanpa SMOTE"),
-            ("dirichlet", "none", f"{NONIID}, tanpa SMOTE"),
-            ("dirichlet", "smote", f"{NONIID}, SMOTE"),
-            ("iid", "none", "IID, tanpa SMOTE")],
-}
-CAL_ROWS["paysim"] = CAL_ROWS["creditcard"]
-CAL_COLS = ["lr", "gbm", "ffd", "bert_fraud", "fedxgbllr", "xgb"]
-
-
-def t_cal(P):
-    rows = []
-    for ds in ("creditcard", "baf", "paysim"):
-        rows.append([f"table.cell(colspan: 7)[*{DS[ds]}*]"])
-        for sch, ov, label in CAL_ROWS[ds]:
-            r = [cell(label)]
-            for m in CAL_COLS:
-                if not P.has(ds, m, sch, ov):
-                    r.append(cell(DASH))
-                    continue
-                x = P.v(ds, m, sch, ov, "test_cal_slope")
-                r.append(cell("n/d" if x is None else idn(x, 2)))
-            rows.append(r)
-    return rows
-
-
 DONG = [("TabTransformer", "0,1080"), ("FFN", "0,1234"), ("LightGBM", "0,1442"),
         ("FCorrTransformer", "0,1458"), ("FT-Transformer + CAR", "0,1602"),
         ("FT-Transformer", "0,1607")]  # literature values (Dong et al.), not ours
@@ -221,12 +192,67 @@ def t_bench(P):
         rows.append([cell(name), cell(v), cell("terpusat")])
     ours = sorted(((best_fl(P, "baf", m), m) for m in MODELS),
                   key=lambda t: t[0][0], reverse=True)
-    rows.append(["table.cell(rowspan: 7)[Studi ini]"])
+    rows.append(["table.cell(rowspan: 7)[Penelitian ini]"])
     for i, ((v, where), m) in enumerate(ours):
         s = idn(v, 4)
         rows.append([cell(NAME[m]), cell(f"*{s}*" if i == 0 else s), cell(COND[where])])
     rows.append([cell("XGBoost"), cell(idn(P.v("baf", "xgb", "centralized", "none"), 4)),
                  cell("n/a (terpusat)")])
+    return rows
+
+
+PARADIGMS = [("FedAvg", ["lr", "svm"]), ("Best-model selection", ["gbm"]),
+             ("Accuracy-weighted FedAvg", ["ffd", "bert_fraud"]),
+             ("Tree ensemble aggregation", ["fedxgbllr"])]
+
+
+def where_label(where):
+    sch, ov = where
+    return ("IID" if sch == "iid" else "Non-IID") + (", SMOTE" if ov == "smote" else "")
+
+
+def t_best_fl(P):
+    """§4.1.2: each model's best federated AUPRC per dataset and the cell it
+    comes from. A condition without "SMOTE" is tanpa SMOTE."""
+    rows = []
+    for para, ms in PARADIGMS:
+        for i, m in enumerate(ms):
+            r = ([f"table.cell(rowspan: {len(ms)})[{para}]"] if len(ms) > 1 and i == 0
+                 else [cell(para)] if len(ms) == 1 else [])
+            r.append(cell(NAME[m]))
+            for ds in ("creditcard", "baf", "paysim"):
+                v, where = best_fl(P, ds, m)
+                r.append(cell(f"{idn(v, 3)} ({where_label(where)})"))
+            rows.append(r)
+    return rows
+
+
+DLFX_CONDS = [("iid", "none"), ("iid", "smote"), ("dirichlet", "none"), ("dirichlet", "smote")]
+
+
+def t_dl_fx(P):
+    """§4.1.2: FFD, BERT and FedXGBllr in every federated condition.
+    "Δ penurunan terbesar" is the larger drop from IID to Non-IID over the two arms
+    (tanpa SMOTE: IID -> Non-IID; SMOTE: IID SMOTE -> Non-IID SMOTE), from
+    unrounded values; the two cells it compares are bold, and a row with no
+    decrease in either arm shows "—" with nothing bold. BAF has no IID SMOTE
+    cell because SMOTE skips every BAF IID client (ratio >= 0,01, census
+    `target_met`), so its SMOTE arm is compared with IID tanpa SMOTE."""
+    rows = []
+    for ds in ("creditcard", "baf", "paysim"):
+        for i, m in enumerate(("ffd", "bert_fraud", "fedxgbllr")):
+            vals = [P.v(ds, m, s, o) if P.has(ds, m, s, o) else None for s, o in DLFX_CONDS]
+            iid_s = 1 if vals[1] is not None else 0   # BAF: IID tanpa stands in
+            arms = [(0, 2), (iid_s, 3)]
+            ref, tgt = min(arms, key=lambda a: (vals[a[1]] - vals[a[0]]) / vals[a[0]])
+            drop = vals[tgt] < vals[ref]  # no decrease in either arm: "—", nothing bold
+            r = [f"table.cell(rowspan: 3)[{DS[ds]}]"] if i == 0 else []
+            r.append(cell(NAME[m]))
+            for j, v in enumerate(vals):
+                s_ = DASH if v is None else idn(v, 3)
+                r.append(cell(f"*{s_}*" if drop and j in (ref, tgt) else s_))
+            r.append(cell(pct_change(vals[ref], vals[tgt]) if drop else DASH))
+            rows.append(r)
     return rows
 
 
@@ -294,23 +320,115 @@ def t_rq3_seeds(S):
     rows = []
     for m in ("ffd", "bert_fraud", "fedxgbllr"):
         cells = [c for c in S.main if c["model"] == m]
-        within = statistics.median(dec(c["weighted_within"]) for c in cells)
-        between = statistics.median(dec(c["weighted_between"]) for c in cells)
+        # Spearman, as BAB 3 defines the noise floor and as the matching test
+        # uses (evaluation/shap_inference.py): floor_mean = mean over the 5
+        # within-client pairs, between_mean = mean over the 20 same-seed pairs.
+        within = statistics.median(dec(c["floor_mean"]) for c in cells)
+        between = statistics.median(dec(c["between_mean"]) for c in cells)
         det = sum(c["verdict"] == "clients_differ" for c in cells)
         rows.append([cell(NAME[m]), cell(idn(within, 4)), cell(idn(between, 4)),
                      cell(f"{det} dari {len(cells)}")])
     return rows
 
 
+TOP_K, TOP_MIN_MODELS = 5, 3  # a feature is listed when >= 3 of 6 models put it in their top 5
+
+
+def top_features(S, ds, cond, arm="none"):
+    """Per model, the features ranked by the mean importance over clients and
+    seeds (column ``mean`` of importance_per_client_seed.csv, the vector the
+    weighted correlation also uses). Returns {feature: (n_models_in_top5,
+    mean_rank_over_models)} for the features in >= TOP_MIN_MODELS top-5 lists."""
+    ranks = {}
+    for m in MODELS:
+        cell = S.root / ds / m / f"{cond}_{arm}"
+        meta = json.loads((cell / "aggregated.json").read_text(encoding="utf-8"))
+        if meta["bg"] != "local" or meta["explainer"] not in ("linear", "tree", "kernel"):
+            fail(f"{cell}: not the local-background measurement ({meta['bg']}, {meta['explainer']})")
+        rows = read(cell / "importance_per_client_seed.csv")
+        order = sorted(rows, key=lambda r: (-float(r["mean"]), r["feature"]))
+        for i, r in enumerate(order, 1):
+            ranks.setdefault(r["feature"], {})[m] = i
+    out = {}
+    for f, rk in ranks.items():
+        n = sum(1 for m in MODELS if rk[m] <= TOP_K)
+        if n >= TOP_MIN_MODELS:
+            out[f] = (n, statistics.mean(rk.values()))
+    return dict(sorted(out.items(), key=lambda kv: (-kv[1][0], kv[1][1], kv[0])))
+
+
+def t_rq3_top(S):
+    rows = []
+    for ds in ("baf", "creditcard", "paysim"):
+        r = [cell(DS[ds])]
+        for cond in ("iid", "dirichlet"):
+            r.append(cell(", ".join(f"`{f}` ({n})" for f, (n, _) in top_features(S, ds, cond).items())))
+        rows.append(r)
+    return rows
+
+
+# BAB 4 preamble feature tables (author, 2026-12-01): per dataset, the five
+# features that most often sit in a model's top 5 by mean |SHAP| (mean over
+# clients and seeds), over the 12 lists of 6 models x {IID, Non-IID} tanpa
+# SMOTE; ties broken by mean rank over the 12 lists. The full feature list
+# goes to an appendix. Type and description are written here, not computed.
+FEATURE_INFO = {
+    "errorBalanceOrig": ("Numerik", "Selisih antara perubahan saldo pengirim dan nominal transaksi; bernilai nol pada transaksi yang tercatat wajar"),
+    "type_PAYMENT": ("Biner", "Penanda jenis transaksi PAYMENT (pembayaran)"),
+    "amount": ("Numerik", "Nominal transaksi"),
+    "newbalanceOrig": ("Numerik", "Saldo pengirim setelah transaksi"),
+    "type_CASH_OUT": ("Biner", "Penanda jenis transaksi CASH_OUT (penarikan tunai)"),
+    "prev_address_months_count_missing": ("Biner", "Indikator missing untuk lama tinggal di alamat sebelumnya (bernilai −1 pada data asli)"),
+    "phone_home_valid": ("Biner", "Validitas nomor telepon rumah yang diberikan pemohon"),
+    "has_other_cards": ("Biner", "Pemohon memiliki kartu lain di bank yang sama"),
+    "housing_status_BA": ("Biner", "Status tempat tinggal pemohon kategori BA (kode kategori dianonimkan)"),
+    "keep_alive_session": ("Biner", "Pemohon memilih tetap login selama sesi aplikasi"),
+}
+PCA_INFO = ("Numerik", "Komponen PCA hasil anonimisasi; makna aslinya tidak dipublikasikan")
+
+
+def top5_overall(S, ds):
+    ranks = {}
+    for cond in ("iid", "dirichlet"):
+        for m in MODELS:
+            cell_ = S.root / ds / m / f"{cond}_none"
+            meta = json.loads((cell_ / "aggregated.json").read_text(encoding="utf-8"))
+            if meta["bg"] != "local" or meta["explainer"] not in ("linear", "tree", "kernel"):
+                fail(f"{cell_}: not the local-background measurement")
+            rows = sorted(read(cell_ / "importance_per_client_seed.csv"),
+                          key=lambda r: (-float(r["mean"]), r["feature"]))
+            for i, r in enumerate(rows, 1):
+                ranks.setdefault(r["feature"], []).append(i)
+    order = sorted(ranks, key=lambda f: (-sum(x <= TOP_K for x in ranks[f]),
+                                         statistics.mean(ranks[f]), f))
+    return order[:TOP_K]
+
+
+def t_feat(S, ds):
+    rows = []
+    for f in top5_overall(S, ds):
+        if ds == "creditcard" and f.startswith("V"):
+            typ, desc = PCA_INFO
+        elif f in FEATURE_INFO:
+            typ, desc = FEATURE_INFO[f]
+        else:
+            fail(f"no type/description written for top feature {f!r} ({DS[ds]}); add it to FEATURE_INFO")
+        rows.append([cell(f"`{f}`"), cell(typ), cell(desc)])
+    return rows
+
+
 def tables(P, S):
     return {
+        "tab-4-fitur-paysim": t_feat(S, "paysim"),
+        "tab-4-fitur-baf": t_feat(S, "baf"),
         "tab-4-auprc-ulb": t_metric(P, "creditcard", "test_auprc"),
         "tab-4-auprc-baf": t_metric(P, "baf", "test_auprc"),
         "tab-4-auprc-paysim": t_metric(P, "paysim", "test_auprc"),
         "tab-4-rfpr-ulb": t_metric(P, "creditcard", "test_recall_at_fpr"),
         "tab-4-rfpr-baf": t_metric(P, "baf", "test_recall_at_fpr"),
         "tab-4-rfpr-paysim": t_metric(P, "paysim", "test_recall_at_fpr"),
-        "tab-4-cal-slope": t_cal(P),
+        "tab-4-best-fl": t_best_fl(P),
+        "tab-4-dl-fx": t_dl_fx(P),
         "tab-4-baf-auprc-bench": t_bench(P),
         "tab-4-iid-noniid": t_delta(P, [("creditcard", "ULB"), ("baf", "BAF"), ("paysim", "PaySim")],
                                     ("iid", "none"), ("dirichlet", "none")),
@@ -331,61 +449,97 @@ def tables(P, S):
 # --------------------------------------------------------------------------- #
 # numbers the prose quotes
 # --------------------------------------------------------------------------- #
+def baf_mechanism(root: Path) -> dict:
+    """Numbers for the §4.2.3 mechanism paragraph (FFD/BERT, BAF Non-IID)."""
+    out = {}
+    census = [r for r in read(ROOT / "results" / "analysis" / "minority_census.csv")
+              if r["dataset"] == "baf" and r["scheme"] == "dirichlet" and r["alpha"] == "0.5"
+              and r["seed"] == "42"]
+    if len(census) != 5:
+        fail(f"minority_census.csv: expected 5 BAF Non-IID clients, found {len(census)}")
+    c = min(census, key=lambda r: int(r["n_minority"]))
+    cid = int(c["client_id"])
+    th = lambda n: f"{int(n):,}".replace(",", ".")
+    out["BAF Non-IID client with fewest frauds"] = (
+        f"client {cid}: {th(c['n_total'])} sampel, {c['n_minority']} fraud, "
+        f"{th(c['n_synthetic'])} sintetis = {idn(dec(c['synthesis_multiplier']), 0)} kali")
+    pat = re.compile(r"round (\d+) aggregation weights[^\n]*:\n((?:  client.*\n)+)")
+    for m in ("ffd", "bert_fraud"):
+        for ov, tag in (("smote", "smote"), ("none", "no-smote")):
+            log = root / "sweep" / f"baf_{tag}_noniid_{m}_a0.5_s42" / "run.log"
+            if not log.is_file():
+                out[f"{NAME[m]} BAF Non-IID {ov}: weights"] = f"MISSING {log.relative_to(ROOT)}"
+                continue
+            w = {}
+            for r, block in pat.findall(log.read_text(encoding="utf-8")):
+                x = re.search(rf"client {cid}: n=([\d,]+) \| local_auprc=([\d.]+) \| weight=([\d.]+)", block)
+                w[int(r)] = (int(x.group(1).replace(",", "")), dec(x.group(2)), dec(x.group(3)))
+            n_all = {}
+            for r, block in pat.findall(log.read_text(encoding="utf-8")):
+                n_all[int(r)] = sum(int(v.replace(",", "")) for v in re.findall(r"n=([\d,]+)", block))
+            last = max(w)
+            out[f"{NAME[m]} BAF Non-IID {ov}: client {cid}"] = (
+                f"n={w[last][0]:,}".replace(",", ".")
+                + f"; local AUPRC r{last} {idn(w[last][1], 3)}; weight r1 {idn(w[1][2] * 100, 1)}%, "
+                f"r{last} {idn(w[last][2] * 100, 1)}%, max {idn(max(v[2] for v in w.values()) * 100, 1)}%; "
+                f"share by size alone {idn(dec(w[last][0]) / dec(n_all[last]) * 100, 1)}%")
+            rounds = read(root / "logs" / "baf" / m / f"{m}_dirichlet_alpha0.5_{ov}_seed42_rounds.csv")
+            out[f"{NAME[m]} BAF Non-IID {ov}: val AUPRC per round"] = " ".join(
+                f"r{r['round']} {idn(dec(r['val_auprc']), 3)}" for r in rounds)
+    return out
+
+
 def prose(P, S):
     out = {}
     a3 = lambda x: idn(x, 3)
 
-    # §4.1.1 calibration (P01, P02)
-    fx = [(P.v(ds, "fedxgbllr", sch, ov, "test_cal_slope"), ds, sch, ov)
-          for ds in DS for sch, ov in P.fl_cells(ds, "fedxgbllr")]
-    fxv = [x for x, *_ in fx if x is not None]
-    out["fedxgbllr slope n/d cells"] = sum(x is None for x, *_ in fx)
-    if fxv:
-        out["fedxgbllr slope min–max, median (FL)"] = (
-            f"{idn(min(fxv), 2)}–{idn(max(fxv), 2)}, median {idn(statistics.median(fxv), 2)}")
-    ps = [x for x, ds, *_ in fx if ds == "paysim" and x is not None]
-    if ps:
-        out["fedxgbllr slope PaySim min–max"] = f"{idn(min(ps), 2)}–{idn(max(ps), 2)}"
-    out["fedxgbllr slope > 1 datasets"] = sorted({DS[ds] for x, ds, *_ in fx
-                                                  if x is not None and rnd(x, 2) > 1})
-    out["fedxgbllr slope ULB SMOTE"] = [idn(x, 2) for x, ds, sch, ov in fx
-                                        if ds == "creditcard" and ov == "smote"]
-    for m in ("gbm", "lr"):
-        out[f"{NAME[m]} slope PaySim (all cells)"] = [
-            idn(P.v("paysim", m, sch, ov, "test_cal_slope"), 2)
-            for sch, ov in [(s, o) for s, o in [("centralized", "none"), ("centralized", "smote"),
-                                                ("dirichlet", "none"), ("dirichlet", "smote"),
-                                                ("iid", "none"), ("iid", "smote")]]]
-    for ov in ("none", "smote"):
-        v = [rnd(P.v("creditcard", "lr", sch, ov, "test_cal_slope"), 2)
-             for sch in ("centralized", "dirichlet", "iid")]
-        out[f"LR slope ULB {ov} min–max (incl. terpusat)"] = f"{idn(min(v), 2)}–{idn(max(v), 2)}"
-        # P01 quotes the federated cells only, the definition P02 uses
-        out[f"LR slope ULB {ov} min–max (federated cells)"] = f"{idn(min(v[1:]), 2)}–{idn(max(v[1:]), 2)}"
-    fxub = [x for x, ds, *_ in fx if ds != "paysim" and x is not None]
-    if fxub:
-        out["fedxgbllr slope ULB+BAF min–max"] = f"{idn(min(fxub), 2)}–{idn(max(fxub), 2)}"
-    # "Median calibration slope" of LR/GBM/FFD/BERT (§4.1.1). The record's
-    # 0,86–0,97 is the median over ALL of a model's cells (terpusat and
-    # federated, both arms). From the re-run on the book quotes the median over
-    # the FEDERATED cells only (IID and Non-IID, both arms), as its sentence
-    # says ("model federated lainnya") — the author's decision, 2026-11-30.
-    # XGBoost's 1,23 is the median over its terpusat cells.
-    for tag, keep in (("all cells", lambda k: True),
-                      ("federated cells", lambda k: k[2] != "centralized")):
-        med = {m: statistics.median([P.v(*k, "test_cal_slope") for k in P.by
-                                     if k[1] == m and keep(k)
-                                     and P.v(*k, "test_cal_slope") is not None])
-               for m in ("lr", "gbm", "ffd", "bert_fraud")}
-        out[f"median slope per model ({tag})"] = {NAME[m]: idn(v, 2) for m, v in med.items()}
-        out[f"median slope LR/GBM/FFD/BERT min–max ({tag})"] = (
-            f"{idn(min(med.values()), 2)}–{idn(max(med.values()), 2)}")
-    xg = [P.v(ds, "xgb", "centralized", ov, "test_cal_slope")
-          for ds in DS for ov in ("none", "smote") if P.has(ds, "xgb", "centralized", ov)]
-    out["median slope XGBoost terpusat"] = idn(statistics.median(xg), 2)
-    for m in ("ffd", "bert_fraud"):
-        out[f"{NAME[m]} slope BAF Non-IID SMOTE"] = idn(
-            P.v("baf", m, "dirichlet", "smote", "test_cal_slope"), 2)
+    # §4.1.1 terpusat -> federated, per model, dataset and arm (the paragraph
+    # after <fig-4-auprc-boxplot>). FedXGBllr has no terpusat cell, so its
+    # reference is the XGBoost terpusat cell of the same arm.
+    ref = lambda m: "xgb" if m == "fedxgbllr" else m
+    for ds in DS:
+        for ov in ("none", "smote"):
+            for m in ("ffd", "bert_fraud", "gbm", "fedxgbllr"):
+                if not P.has(ds, ref(m), "centralized", ov):
+                    continue
+                t = P.v(ds, ref(m), "centralized", ov)
+                i, n = P.v(ds, m, "iid", ov), P.v(ds, m, "dirichlet", ov)
+                arrow = lambda x: "naik" if x > t else ("turun" if x < t else "sama")
+                out[f"terpusat→IID/Non-IID {DS[ds]} {ov} {NAME[m]}"] = (
+                    f"{a3(t)} → {a3(i)} ({arrow(i)}) / {a3(n)} ({arrow(n)}); "
+                    f"|Δ| maks {idn(max(abs(i - t), abs(n - t)), 4)}")
+    # BAF has no terpusat SMOTE cell: the "tidak melebihi 0,01" check covers
+    # the tanpa SMOTE arm, which is every BAF cell with a terpusat reference.
+    baf = {(m, sch): abs(P.v("baf", m, sch, "none") - P.v("baf", ref(m), "centralized", "none"))
+           for m in ("ffd", "bert_fraud", "gbm", "fedxgbllr") for sch in ("iid", "dirichlet")}
+    out["BAF |terpusat − federated| > 0,01"] = {f"{NAME[m]} {sch}": idn(d, 4)
+                                               for (m, sch), d in baf.items() if d > dec("0.01")}
+
+    # ABSTRAK / ABSTRACT: gap between the best terpusat and the best federated
+    # AUPRC per dataset, and the largest IID -> Non-IID drop of FFD/BERT, each
+    # over the tanpa SMOTE arm (what Tabel 4.4–4.6 and 4.12 show) and over both
+    # arms pooled (the recipe behind the 1,6% / 22,8% of 2026-11-30).
+    for tag, arms in (("tanpa SMOTE", ("none",)), ("both arms", ("none", "smote"))):
+        gaps = {}
+        for ds in DS:
+            t = max(P.v(*k) for k in P.by if k[0] == ds and k[2] == "centralized" and k[3] in arms)
+            f = max(P.v(*k) for k in P.by if k[0] == ds and k[2] != "centralized" and k[3] in arms)
+            gaps[DS[ds]] = f"{a3(t)} vs {a3(f)} = {idn((t - f) / t * 100, 1)}%"
+        out[f"abstract gap terpusat−FL best ({tag})"] = gaps
+        drops = {f"{NAME[m]} {DS[ds]} {ov}": (P.v(ds, m, "iid", ov) - P.v(ds, m, "dirichlet", ov)) / P.v(ds, m, "iid", ov)
+                 for m in ("ffd", "bert_fraud") for ds in DS for ov in arms if P.has(ds, m, "iid", ov)}
+        k = max(drops, key=drops.get)
+        out[f"abstract max DL IID→Non-IID drop ({tag})"] = f"{k}: {idn(drops[k] * 100, 1)}%"
+    fl_all = [(P.v(*k), k) for k in P.by if k[2] != "centralized"]
+    out["abstract FL AUPRC max / PaySim min (all cells)"] = (
+        f"{a3(max(fl_all)[0])} / {a3(min(P.v(*k) for k in P.by if k[0] == 'paysim'))}")
+
+    # §4.2.3: the BAF Non-IID client with the fewest real frauds, its SMOTE
+    # census (frozen results/analysis/minority_census.csv; the partition is the
+    # same in the re-run) and its accuracy-weighted FedAvg weight per round
+    # (printed by the strategy into <root>/sweep/<cell>/run.log; the round CSVs
+    # do not record weights).
+    out.update(baf_mechanism(P.root))
 
     # §4.1.2 (Task 4 rows, P03)
     for m in ("lr", "svm"):
@@ -524,6 +678,10 @@ def prose(P, S):
     out["LR BAF Non-IID Kuncheva none→smote"] = (
         f"{idn(S.v('baf', 'lr', 'dirichlet', 'none', 'kuncheva'), 3)} → "
         f"{idn(S.v('baf', 'lr', 'dirichlet', 'smote', 'kuncheva'), 3)}")
+
+    # PENDING (author, 2026-12-01): draft table <tab-4-rq3-top-fitur> for the end
+    # of §4.3.1. Move t_rq3_top back into tables() once it is in content.typ.
+    out["PENDING <tab-4-rq3-top-fitur> rows"] = [", ".join(r) for r in t_rq3_top(S)]
 
     # §4.3.3 (P13)
     kern = [c for c in S.main if c["model"] in KERNEL]
