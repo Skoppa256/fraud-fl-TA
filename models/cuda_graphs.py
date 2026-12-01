@@ -167,7 +167,10 @@ class EpochTrainer:
             self.graph.replay()
             optimizer.step()
             if self.loss_buf is not None:
-                self.loss_buf[k].copy_(self.static_loss)
+                # detach: copying a grad-carrying loss records a CopySlices node per
+                # step; over 20 PaySim epochs (~1.1M steps) that chain overflowed the
+                # C stack when freed (segfault, seed 1 on the VM, 2026-12-01).
+                self.loss_buf[k].copy_(self.static_loss.detach())
         if self.n_full < self.n_steps:  # last partial batch, eagerly (grads are tensors, not None)
             idx = perm[self.n_full * bs:]
             for p in self.params:
