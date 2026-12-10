@@ -131,3 +131,6 @@ models/fedxgbllr/results_centralized.csv
 # Prose drafts written outside the repo before they are integrated into
 # content.typ — working material, not source.
 buku/_drafts/
+
+# v2 re-runs (v2/PLAN-svm.md): outputs only; reports live in v2/reports/ (tracked).
+v2/results/
