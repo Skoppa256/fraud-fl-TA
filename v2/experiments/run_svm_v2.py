@@ -147,7 +147,10 @@ class Run:
 
     @property
     def log(self) -> Path:
-        return self.root / "run_logs" / f"{self.run_name}.log"
+        # Per dataset: run_name carries no dataset, so a flat run_logs/ let PaySim,
+        # ULB and BAF runs of one grid point and seed overwrite each other's log
+        # (found 2026-12-11; results were never affected, they sit per dataset).
+        return self.root / "run_logs" / self.dataset / f"{self.run_name}.log"
 
     @property
     def cell(self) -> Tuple[str, str, str]:
@@ -290,7 +293,36 @@ def argv_for(run: Run) -> List[str]:
     return argv
 
 
-def execute(run: Run, v1_root: Path, resume: bool) -> bool:
+def _run_child(run: Run, timeout: float) -> Tuple[int, bool]:
+    """Run one child in its own session; ``(exit code, timed out)``.
+
+    On timeout the whole session (driver, raylet, gcs, workers) is terminated, so a
+    run that hangs in Ray start-up (seen 2026-12-11: 5 h idle) fails instead of
+    blocking every run after it.
+    """
+    import signal
+
+    with open(run.log, "w") as lf:
+        proc = subprocess.Popen(argv_for(run), cwd=REPO_ROOT, env=child_env(run),
+                                stdout=lf, stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            return proc.wait(timeout=timeout), False
+        except subprocess.TimeoutExpired:
+            for sig in (signal.SIGTERM, signal.SIGKILL):
+                try:
+                    os.killpg(proc.pid, sig)
+                except ProcessLookupError:
+                    break
+                try:
+                    proc.wait(timeout=30)
+                    break
+                except subprocess.TimeoutExpired:
+                    continue
+            lf.write(f"\n[runner] killed after the {timeout:.0f}s per-run timeout\n")
+            return (proc.returncode if proc.returncode is not None else -9), True
+
+
+def execute(run: Run, v1_root: Path, resume: bool, timeout: float = 1800.0) -> bool:
     for p in (run.root, run.sidecar, run.log, MASTER):
         assert_under_v2(p)
     if run.sidecar.is_file():
@@ -304,9 +336,7 @@ def execute(run: Run, v1_root: Path, resume: bool) -> bool:
     run.log.parent.mkdir(parents=True, exist_ok=True)
     print(f"[run] {run.label()} -> {run.root.relative_to(REPO_ROOT)}", flush=True)
     t0 = time.time()
-    with open(run.log, "w") as lf:
-        proc = subprocess.run(argv_for(run), cwd=REPO_ROOT, env=child_env(run),
-                              stdout=lf, stderr=subprocess.STDOUT)
+    returncode, timed_out = _run_child(run, timeout)
     wall = time.time() - t0
     row: Dict[str, object] = {
         "version": VERSION, "stage": run.stage, "mode_dir": run.mode_dir,
@@ -314,14 +344,17 @@ def execute(run: Run, v1_root: Path, resume: bool) -> bool:
         "eta0": "" if run.eta0 is None else repr(float(run.eta0)),
         "decay": "" if run.decay is None else repr(float(run.decay)),
         "dataset": run.dataset, "condition": run.condition, "arm": run.arm,
-        "seed": run.seed, "exit_code": proc.returncode, "wall_seconds": round(wall, 1),
+        "seed": run.seed, "exit_code": returncode, "wall_seconds": round(wall, 1),
         "log": str(run.log.relative_to(REPO_ROOT)),
     }
     notes = list(run.notes)
     ok = False
-    if proc.returncode != 0:
+    if timed_out:
+        row["status"] = "fail_timeout"
+        notes.append(f"killed after {timeout:.0f}s; see log")
+    elif returncode != 0:
         row["status"] = "fail_exit"
-        notes.append(f"exit {proc.returncode}; see log")
+        notes.append(f"exit {returncode}; see log")
     elif not run.sidecar.is_file():
         row["status"] = "fail_no_sidecar"
         notes.append(f"exit 0 but no sidecar at {run.sidecar}")
@@ -538,6 +571,9 @@ def main() -> int:
                    help="tree holding seed<N>/logs/<ds>/svm/ of the v1 record")
     p.add_argument("--resume", action="store_true")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--run-timeout", type=float, default=1800.0,
+                   help="seconds before one run is killed and recorded fail_timeout "
+                        "(v1's slowest FL SVM cell took 286 s)")
     args = p.parse_args()
 
     datasets = [d for d in args.datasets.split(",") if d]
@@ -585,7 +621,7 @@ def main() -> int:
         for r in runs:
             print("   ", r.label(), "->", r.root.relative_to(REPO_ROOT))
         return 0
-    n_fail = sum(0 if execute(r, v1_root, args.resume) else 1 for r in runs)
+    n_fail = sum(0 if execute(r, v1_root, args.resume, args.run_timeout) else 1 for r in runs)
     if args.stage == "probe":
         probe_report(runs)
     if args.stage == "repeat" and n_fail == 0:

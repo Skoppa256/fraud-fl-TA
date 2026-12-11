@@ -65,6 +65,19 @@ Implementation choices made inside these decisions (approved by the author,
 5. No other Ray job on the VM while this runs (the wrapper refuses to start if a
    `raylet` is running).
 
+## Run log
+
+- 2026-12-10 23:47 (VM): `full` launched at `54c9862`; stage `a` 99/99, every
+  A-mode run bit-identical to v1.
+- 2026-12-11: `grid` 125 ok / 7 failed. Cause: the runner's Ray setting without
+  the launcher's reaper; 169 orphaned dashboard agents filled the 20 GB cap (6 runs
+  lost all clients in round 1, 1 hung 5 h in Ray start-up and was killed by PID).
+  An external reaper (`~/svm_v2_reaper.sh`) was started; `full` relaunched at
+  09:27 with `--resume` (failed rows stay in the master). The flat `run_logs/`
+  let datasets overwrite each other's stdout logs, including those of the
+  failures. Fix for the next commit: per-dataset run logs, the reaper inside the
+  wrapper, a per-run timeout.
+
 ---
 
 Evidence was gathered on the laptop from the frozen per-round CSVs of all 10

@@ -8,6 +8,8 @@
 #   * v2/ and .gitignore are exactly the committed ones (git status clean);
 #   * no Ray job (raylet) is running on the machine;
 #   * experiments.verify_hashes prints 96 passed / 0 failures.
+# Then it starts the orphaned-Ray-agent reaper (see start_reaper) for the whole run.
+# Each run is killed after --run-timeout (runner default 1800 s) and recorded fail_timeout.
 # Each stage logs to v2/results/svm/logs/<timestamp>_<stage>.log; the first stage
 # that fails stops the script with its exit code. After the verify stage,
 # verify_hashes must print 96 / 0 again. The diagnostics are NOT run here: they
@@ -46,7 +48,37 @@ preflight() {
     fi
     echo "no Ray job running"
     check_verify_hashes pre
+    start_reaper
 }
+
+# The runner sets RAY_DASHBOARD_AGENT_CHECK_PARENT_INTERVAL_S=86400 (VM clock drift,
+# see ~/launch_sweep_vm.sh). That leaves each run's dashboard agent behind when the
+# run ends; 169 of them filled the VM's 20 GB memory cap on 2026-12-11 and made runs
+# fail or hang. This is ~/launch_sweep_vm.sh's reaper: every 30 s it kills agents
+# whose parent is gone (ppid 1), and once more when the wrapper exits.
+REAPER=""
+start_reaper() {
+    (
+        while true; do
+            for p in $(pgrep -u "$USER" -f "ray/dashboard/agent.py"); do
+                if [ "$(ps -o ppid= -p "$p" 2>/dev/null | tr -d " ")" = 1 ]; then
+                    kill "$p" 2>/dev/null && echo "[reaper] $(date '+%F %T') killed orphaned Ray agent $p"
+                fi
+            done
+            sleep 30
+        done
+    ) >> "$LOGDIR/${TS}_reaper.log" 2>&1 &
+    REAPER=$!
+    echo "reaper pid $REAPER (log $LOGDIR/${TS}_reaper.log)"
+}
+reap_now() {
+    [ -n "$REAPER" ] && kill "$REAPER" 2>/dev/null
+    sleep 5
+    for p in $(pgrep -u "$USER" -f "ray/dashboard/agent.py"); do
+        [ "$(ps -o ppid= -p "$p" 2>/dev/null | tr -d " ")" = 1 ] && kill "$p" 2>/dev/null
+    done
+}
+trap reap_now EXIT
 
 stage() {  # $1 = log name, rest = runner args
     local name=$1; shift

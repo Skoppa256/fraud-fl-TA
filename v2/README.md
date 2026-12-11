@@ -78,6 +78,18 @@ bash v2/experiments/run_svm_v2_all.sh add-seed 7    # once seed 7's cache entrie
 python -m v2.experiments.svm_fix_diagnostics --v1-logs-root v2/results/svm/v1_ref   # after all 10 seeds
 ```
 
+Run-time safeguards (added 2026-12-11 after the first launch):
+- The runner sets `RAY_DASHBOARD_AGENT_CHECK_PARENT_INTERVAL_S=86400` against the
+  VM's clock drift, which leaves each run's Ray dashboard agent behind; the
+  wrapper therefore runs a reaper that kills orphaned agents every 30 s. Without
+  it, 169 agents filled the VM's 20 GB cap, 6 runs failed in round 1 and one hung
+  for 5 h.
+- Each run is killed after `--run-timeout` (1800 s) with its whole process
+  session and recorded `fail_timeout`.
+- Per-run stdout logs are `run_logs/<dataset>/<run>.log`. Before this fix they were
+  flat, and runs of different datasets at one grid point overwrote each other's
+  log (results were never affected).
+
 The wrapper refuses to start unless v2/ and `.gitignore` equal HEAD, no Ray job
 is running, and `experiments.verify_hashes` prints 96 passed / 0 failures; it
 checks verify_hashes again at the end, logs each stage to
