@@ -14,6 +14,9 @@ v2/
   experiments/v2_paths.py        write guard + cache guard shared by v2 code
   experiments/run_svm_v2.py      runner (stages; checks after every run)
   experiments/svm_fix_diagnostics.py
+  experiments/shap_rq3_svm_v2.py  RQ3 SHAP on the v2 SVM models (v1 measurement, imported)
+  experiments/svm_v2_replay.py   recomputes all 110 final runs without Ray (no lost clients)
+  experiments/pages_svm_v2.py    ten-seed page data with v2's SVM in place of v1's
   results/                       outputs (git-ignored: `.gitignore` line `v2/results/`)
   reports/                       reports (tracked)
 ```
@@ -105,6 +108,16 @@ re-run.
 old vs new test AUPRC and seed spread, loop detector (exact / near / val),
 last-vs-best gap, swing, ablation, hash and determinism checks, and the freeze
 check output.
+
+**After the report** (2026-12-11):
+
+```bash
+python -m v2.experiments.shap_rq3_svm_v2 --gate --seeds 1,2,3,4,5,6 --v1-ref v2/results/svm/v1_ref   # VM
+python -m v2.experiments.shap_rq3_svm_v2          # VM: 11 cells x 10 seeds -> results/svm/shap_v2/
+python -m v2.experiments.svm_v2_replay            # VM: -> results/svm/svm_v2_replay.csv
+python -m v2.experiments.pages_svm_v2 --svm v1    # laptop: must reproduce the published page data
+python -m v2.experiments.pages_svm_v2 --svm v2    # laptop: -> results/svm/pages/v2/
+```
 
 **Where it runs.** The VM (CPU only; `num_cpus: 2` per client as v1). The v1
 reference CSVs come from the laptop's `results/seeds/` and are copied to

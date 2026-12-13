@@ -33,7 +33,7 @@ DEFAULT_ROOT = PROJECT_ROOT / "results" / "shap_v2"
 DEFAULT_OUTDIR = PROJECT_ROOT / "results" / "visualizations" / "profiles"
 
 MODEL_LABEL = {"lr": "LR", "svm": "SVM", "gbm": "GBM", "xgb": "XGB",
-               "ffd": "FFD", "bert_fraud": "BERT", "fedxgbllr": "FedXGBllr"}
+               "ffd": "FFD", "bert_fraud": "FT-Transformer", "fedxgbllr": "FedXGBllr"}
 DATASET_LABEL = {"paysim": "PaySim", "creditcard": "ULB", "baf": "BAF"}
 DATASET_COLOR = {"paysim": "#2b6cb0", "creditcard": "#2f855a", "baf": "#c0392b"}
 plt.rcParams.update({"font.size": 9, "axes.titlesize": 10, "axes.labelsize": 9,

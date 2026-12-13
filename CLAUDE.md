@@ -214,6 +214,7 @@ first word of a sentence or table cell, and title-case headings.
 | `terpusat` (`Terpusat` at the start of a table cell) | `centralized`, `Centralized` | See the exception below. |
 | `IID` / `Non-IID` for a data condition | `non-IID`, `Non IID`, `Dirichlet` as a label | `Dirichlet` stays only for the method or distribution itself (`partisi Dirichlet`, `distribusi Dirichlet`, the parameter row in `<tab-3-hp-umum>`). Where α matters: `Non-IID ($alpha$ = 0,5)`. |
 | `SMOTE` / `Tanpa SMOTE` for an imbalance condition | `none`, `no-SMOTE`, `Non-SMOTE`, `tanpa oversampling`, `Dengan SMOTE` as a label | `tanpa` is lowercase mid-cell (`IID tanpa SMOTE`). Prose may say `dengan SMOTE` where the sentence needs it; table labels say `SMOTE`. |
+| `FT-Transformer` (the model) | `BERT` | Author's decision, 2026-12-04: prose, tables, captions, abstracts and figure labels. `bert_fraud` stays the model code in the repo, CSVs and logs; figure scripts map it to `FT-Transformer` (`MODEL_LABEL`). |
 | `Federated Learning` | `federated learning` | `federated` alone, as an adjective, stays lowercase. |
 | `deep learning` | `Deep Learning`, `DL` | Mid-sentence. `DL` is never defined; `ML` is, in §1.1. |
 | `financial fraud detection` | `Financial Fraud Detection` | Mid-sentence. |
@@ -288,6 +289,7 @@ Tables:
 | Tabel 3.8 | `<tab-3-5>` | Spesifikasi Lingkungan Pengembangan |
 | Tabel 3.9 | `<tab-3-hp-umum>` | Konfigurasi Umum Eksperimen |
 | Tabel 3.10 | `<tab-3-6>` | Konfigurasi Hyperparameter Eksperimen per Model |
+| Tabel 3.11 | `<tab-3-svm-lr>` | Nilai $eta_0$ dan $delta$ SVM terpilih per konfigurasi |
 | Tabel 4.1 | `<tab-4-fitur-paysim>` | Fitur dan tipe data PaySim setelah preprocessing |
 | Tabel 4.2 | `<tab-4-fitur-ulb>` | Fitur dan tipe data ULB setelah preprocessing |
 | Tabel 4.3 | `<tab-4-fitur-baf>` | Fitur dan tipe data BAF setelah preprocessing |

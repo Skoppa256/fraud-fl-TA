@@ -77,6 +77,34 @@ Implementation choices made inside these decisions (approved by the author,
   let datasets overwrite each other's stdout logs, including those of the
   failures. Fix for the next commit: per-dataset run logs, the reaper inside the
   wrapper, a per-run timeout.
+- 2026-12-11 11:23: `full` done. All 7 failed grid points succeeded on retry; main
+  88/88, ablation 22/22, repeat 2/2 byte-identical, verify_hashes 96/0.
+- 2026-12-11 14:46-15:04: seed 7 at `c61a21b` (a 11/11, main 11/11, verify_hashes
+  96/0). Its 6 cache entries were copied from gbit; every array and partition hash
+  was recomputed and equals v1's seed-7 record. `v2/models/` is identical at
+  `54c9862` and `c61a21b`, so the report's mixed-commit warning has no effect on
+  the results.
+- 2026-12-11 15:05: diagnostics over all 10 seeds -> `v2/reports/svm/REPORT.md`.
+  Not in the report: PaySim IID SMOTE is below v1 in 10/10 seeds (test mean -0.0091)
+  and PaySim Non-IID SMOTE in 9/10 (-0.0133). For PaySim IID SMOTE v1's seed-42 val
+  AUPRC (0.6518) already exceeds the best grid point (0.6410). BAF IID val AUPRC
+  peaks in round 1 in 10/10 new runs.
+- 2026-12-11, author: "use all, run the SHAP on VM. update all artifacts using this
+  data". v2 replaces v1 for all 11 cells, and SHAP, the ranking and the ten-seed means
+  move to v2 as well (this replaces decision 8).
+- SHAP (`v2/experiments/shap_rq3_svm_v2.py`, VM): 110/110 cells ok, two passes
+  identical. Gate: on v1's models it reproduces v1's SVM rows for seeds 1-6 exactly
+  (66/66). Output: `v2/results/svm/shap_v2/seed<N>/`.
+- Lost clients: only 50 of the 110 final runs kept a usable log, so all 110 were
+  recomputed without Ray (`v2/experiments/svm_v2_replay.py`, VM). Every round's weights are identical in
+  110/110, so no run lost a client (`v2/results/svm/svm_v2_replay.csv`).
+- Pages: `v2/experiments/pages_svm_v2.py` rebuilds the data of the four ten-seed pages
+  from a composite tree (v1 for every other model). Gate: with v1's SVM it reproduces
+  all 29 published files. The old page sources are in
+  `v2/results/svm/pages/_published_v1/`. The "book" column is still what `buku/`
+  prints (v1 SVM).
+- `buku/` is not changed yet. With v2's SVM, `book_numbers.py --seed 42 --check` finds
+  79 differing cells.
 
 ---
 

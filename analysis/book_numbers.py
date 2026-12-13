@@ -41,7 +41,7 @@ CONTENT = ROOT / "buku" / "content.typ"
 
 MODELS = ["lr", "svm", "gbm", "ffd", "bert_fraud", "fedxgbllr"]
 NAME = {"lr": "LR", "svm": "SVM", "gbm": "GBM", "ffd": "FFD",
-        "bert_fraud": "BERT", "fedxgbllr": "FedXGBllr", "xgb": "XGBoost"}
+        "bert_fraud": "FT-Transformer", "fedxgbllr": "FedXGBllr", "xgb": "XGBoost"}
 DS = {"creditcard": "ULB", "baf": "BAF", "paysim": "PaySim"}
 KERNEL = {"ffd", "bert_fraud", "fedxgbllr"}
 DASH = "—"

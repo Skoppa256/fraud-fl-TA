@@ -1,0 +1,145 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<link rel="stylesheet" href="page.css">
+<div class="ts">
+<header class="ts-head">
+  <h1 id="title">Ten-Seed Results</h1>
+  <p class="ts-lead" data-draw="lead" data-source="results partition_metrics">—</p>
+  <p class="ts-how" id="svm-v2">Federated SVM uses its corrected v2 runs (11 December 2026), which stop the round-to-round looping. Every other model is unchanged.</p>
+</header>
+
+<nav class="ts-nav" aria-label="Sections">
+  <a href="#headline">Headline</a><a href="#spread">Spread</a><a href="#heat">Every run</a><a href="#ranking">Ranking</a><a href="#smote">SMOTE effect</a><a href="#variance">Variance</a><a href="#partitions">Partitions</a><a href="#metric">Partition metric</a><a href="#notes">Data notes</a>
+</nav>
+
+<div class="ts-filters" id="filters">
+  <label>Dataset <select class="dash-select" id="f-dataset" data-param="dataset"><option value="baf">BAF</option><option value="creditcard">ULB</option><option value="paysim">PaySim</option></select></label>
+  <label>Condition <select class="dash-select" id="f-condition" data-param="condition"><option value="centralized">Centralized</option><option value="iid">IID</option><option value="noniid">Non-IID</option></select></label>
+  <label>SMOTE <select class="dash-select" id="f-smote" data-param="smote"><option value="none">Without</option><option value="smote">With</option></select></label>
+  <label>Metric <select class="dash-select" id="f-metric" data-param="metric"><option value="test_auprc">AUPRC</option><option value="test_recall_at_fpr">Recall at 5% FPR</option><option value="test_f1">F1</option><option value="test_precision">Precision</option><option value="test_recall">Recall</option><option value="test_brier">Brier score</option><option value="test_cal_slope">Calibration slope</option><option value="test_cal_intercept">Calibration intercept</option><option value="best_val_auprc">Best validation AUPRC</option></select></label>
+  <label>Show change as <select class="dash-select" id="f-unit" data-param="unit"><option value="rel">Relative %</option><option value="log">Log ratio</option><option value="abs">Absolute</option></select></label>
+</div>
+
+<div class="ts-key" aria-label="Colour key">
+  <span><i class="sw" style="background:var(--p-best_model)"></i>Best-model selection</span>
+  <span><i class="sw" style="background:var(--p-tree_ensemble)"></i>Tree ensemble</span>
+  <span><i class="sw" style="background:var(--p-fedavg)"></i>FedAvg</span>
+  <span><i class="sw" style="background:var(--p-acc_weighted)"></i>Accuracy-weighted FedAvg</span>
+  <span><i class="dia"></i>Seed 42</span>
+  <span><i class="med"></i>Median</span>
+</div>
+
+<section id="headline">
+  <h2>Headline</h2>
+  <div class="ts-cards" data-draw="cards" data-source="results verdicts"></div>
+</section>
+
+<section id="spread">
+  <h2>Results across seeds</h2>
+  <p class="ts-how">How to read: each dot is one seed and the tick is the median. Follows the dataset, condition, SMOTE and metric filters.</p>
+  <p class="ts-say" data-draw="say-spread" data-source="results">—</p>
+  <div class="ts-plot" data-draw="spread" data-source="results" style="min-height:260px"></div>
+  <div class="ts-scroll" data-draw="spread-table" data-source="results"></div>
+</section>
+
+<section id="heat">
+  <h2>Every run</h2>
+  <p class="ts-how">How to read: one row per setup, one column per seed. Darker means a higher value, or a bigger gap from the row's median. Follows the dataset and metric filters.</p>
+  <p class="ts-say" data-draw="say-heat" data-source="results">—</p>
+  <div class="ts-local"><label>Colour by <select class="dash-select" id="f-heat" data-param="heat"><option value="dev">Gap from the row's median</option><option value="value">Value</option></select></label></div>
+  <div class="ts-scroll" data-draw="heat" data-source="results" style="min-height:300px"></div>
+</section>
+
+<section id="ranking">
+  <h2>Does the ranking hold?</h2>
+  <p class="ts-how">How to read: 1 is the best model in that seed. A row with one colour throughout is a stable rank. Follows the dataset, condition, SMOTE and metric filters.</p>
+  <p class="ts-say" data-draw="say-rank" data-source="results">—</p>
+  <div class="ts-scroll" data-draw="ranks" data-source="results" style="min-height:220px"></div>
+  <h3>All setups</h3>
+  <p class="ts-how">How to read: Kendall's W is 1 when all ten seeds rank the models identically and near 0 when they disagree. The last column counts seeds that give seed 42's full order. Follows the metric filter.</p>
+  <div class="ts-scroll" data-draw="concordance" data-source="results" style="min-height:300px"></div>
+</section>
+
+<section id="smote">
+  <h2>SMOTE effect by paradigm</h2>
+  <p class="ts-how">How to read: a dot left of zero is a seed where SMOTE lowered the metric. The count on the right is how many of ten seeds fell. Each dataset has its own scale. Follows the metric and change filters.</p>
+  <p class="ts-say" data-draw="say-smote" data-source="results">—</p>
+  <div class="ts-local"><label>Partition <select class="dash-select" id="f-smcond" data-param="smcond"><option value="noniid">Non-IID</option><option value="iid">IID</option></select></label></div>
+  <div data-draw="smote" data-source="results" style="min-height:700px"></div>
+  <h3>Where seed 42 points the other way</h3>
+  <p class="ts-how">How to read: AUPRC changes where seed 42's direction appears in at most three of ten seeds, leaving out changes under 0.5% at seed 42.</p>
+  <p class="ts-say" data-draw="say-flip" data-source="results">—</p>
+  <div class="ts-scroll" data-draw="flip" data-source="results"></div>
+</section>
+
+<section id="variance">
+  <h2>Where the spread comes from</h2>
+  <p class="ts-how">How to read: standard deviation across the ten seeds, further right is less stable. The seed redraws the train/test split and training noise everywhere; IID adds a random client split, and Non-IID replaces it with a Dirichlet split. Follows the dataset and metric filters.</p>
+  <p class="ts-say" data-draw="say-var" data-source="results">—</p>
+  <div class="ts-key"><span><i class="mk hollow"></i>Centralized</span><span><i class="mk half"></i>IID</span><span><i class="mk full"></i>Non-IID</span></div>
+  <div class="ts-two" data-draw="variance" data-source="results" style="min-height:240px"></div>
+</section>
+
+<section id="partitions">
+  <h2>Client partitions, every seed</h2>
+  <p class="ts-how">How to read: five clients per panel. Bar length is the number of rows on a log scale, the first number is real frauds, and the multiple is synthetic frauds made per real one. Select a panel for details.</p>
+  <p class="ts-say" data-draw="say-part" data-source="partitions">—</p>
+  <div class="ts-local">
+    <label>Partition <select class="dash-select" id="f-pcond" data-param="pcond"><option value="noniid">Non-IID</option><option value="iid">IID</option></select></label>
+    <label>Order seeds by <select class="dash-select" id="f-psort" data-param="psort"><option value="seed">Seed number</option><option value="amp">Worst amplification in the chosen dataset</option></select></label>
+  </div>
+  <div class="ts-key"><span><i class="sw" style="background:var(--none)"></i>No synthetic frauds</span><span><i class="ramp"></i>0.1× to 1,000× or more</span><span><b class="ts-badge">starved</b> over 100×, or under 6 frauds</span></div>
+  <div data-draw="partitions" data-source="partitions" style="min-height:900px"></div>
+</section>
+
+<section id="metric">
+  <h2>Can a partition metric predict the swing?</h2>
+  <p class="ts-how">How to read: each point is a seed. The x-axis is computed before training, and the y-axis is how AUPRC changed. With ten seeds, |ρ| of 0.648 or more is roughly p &lt; 0.05. Follows the dataset and change filters.</p>
+  <p class="ts-say" data-draw="say-scatter" data-source="tests">—</p>
+  <div class="ts-local"><label>Outcome <select class="dash-select" id="f-outcome" data-param="outcome"><option value="smote_noniid">Adding SMOTE, Non-IID</option><option value="noniid_none">IID to Non-IID, without SMOTE</option><option value="noniid_smote">IID to Non-IID, with SMOTE</option></select></label><label>Partition metric <select class="dash-select" id="f-pmetric" data-param="pmetric">
+    <optgroup label="Chosen in advance"><option value="amp_max">Largest amplification</option></optgroup>
+    <optgroup label="Other mechanism metrics"><option value="synth_frac_max">Largest synthetic share of frauds</option><option value="min_n_minority">Fewest frauds on a client</option><option value="min_epv">Fewest frauds per feature</option><option value="synth_per_pair_max">Synthetic frauds per real pair</option><option value="amp_size_weighted">Synthetic share, weighted by size</option><option value="n_share_starved">Data share on amplified clients</option></optgroup>
+    <optgroup label="Generic spread metrics"><option value="fraud_rate_sd">Fraud rate SD</option><option value="fraud_rate_cv">Fraud rate CV</option><option value="n_minority_sd">Fraud count SD</option><option value="n_minority_gini">Fraud count Gini</option><option value="js_mean">Jensen–Shannon divergence</option><option value="size_sd">Client size SD</option><option value="size_cv">Client size CV</option></optgroup>
+  </select></label></div>
+  <div class="ts-facets" data-draw="scatter" data-source="results partition_metrics tests" style="min-height:420px"></div>
+  <p class="ts-say" data-draw="say-cliff" data-source="slopes">—</p>
+
+  <h3>All candidate metrics</h3>
+  <p class="ts-how">How to read: Spearman's ρ per model, bold at 0.648 or more. The last columns are for one model: the exact permutation p, the p adjusted for testing many metrics (q), and the range of ρ when any one seed is left out. Every metric but the first is exploratory. The starred mean covers FFD and FT-Transformer (FT-T). Follows the dataset and outcome choices.</p>
+  <p class="ts-say" data-draw="say-tests" data-source="tests checks">—</p>
+  <div class="ts-local"><label>Details for <select class="dash-select" id="f-tmodel" data-param="tmodel"><option value="ffd">FFD</option><option value="bert_fraud">FT-Transformer</option><option value="lr">LR</option><option value="svm">SVM</option><option value="fedxgbllr">FedXGBllr</option><option value="gbm">GBM</option></select></label></div>
+  <div class="ts-scroll" data-draw="tests" data-source="tests" style="min-height:360px"></div>
+
+  <h3>The chain in between</h3>
+  <p class="ts-how">How to read: left, whether the most amplified client ends up with more say in the final round. Right, whether more say goes with a bigger loss. Descriptive only. Follows the dataset and change filters.</p>
+  <p class="ts-say" data-draw="say-chain" data-source="mediation">—</p>
+  <div class="ts-two" data-draw="chain" data-source="mediation" style="min-height:260px"></div>
+
+  <h3>Prediction scorecard</h3>
+  <p class="ts-how">Written down before any metric was compared with any result. Judged on BAF Non-IID only.</p>
+  <div class="ts-scroll"><table class="ts-table ts-score">
+    <thead><tr><th>Prediction</th><th>What happened</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr id="h1"><td>More amplification goes with a bigger SMOTE loss, for FFD and FT-Transformer.</td><td data-draw="h1" data-source="verdicts"></td><td data-draw="v1" data-source="verdicts"></td></tr>
+      <tr id="h2"><td>Accuracy-weighted FedAvg reacts most, then FedAvg, then the tree ensemble. Best-model selection does not react.</td><td data-draw="h2" data-source="verdicts"></td><td data-draw="v2" data-source="verdicts"></td></tr>
+      <tr id="h3"><td>Generic spread metrics predict worse than amplification.</td><td data-draw="h3" data-source="verdicts tests"></td><td data-draw="v3" data-source="verdicts"></td></tr>
+      <tr id="h4"><td>The first result does not rest on seed 42.</td><td data-draw="h4" data-source="verdicts"></td><td data-draw="v4" data-source="verdicts"></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="notes">
+  <h2>Data notes</h2>
+  <div class="ts-scroll" data-draw="notes" data-source="checks" style="min-height:260px"></div>
+  <ul class="ts-list">
+    <li>BAF with SMOTE was not run for centralized or IID. Those clients already meet the 1% fraud target, so SMOTE would add nothing.</li>
+    <li>The seed sets the train/test split, the client partition, SMOTE's random draws and training randomness. All models within a seed share one split and one partition.</li>
+    <li>Seven BAF runs in seeds 6 and 7 lost clients to out-of-memory kills. They were redone before any analysis, and matched the originals in every round before the first loss.</li>
+    <li>Federated SVM's 110 runs are v2: a decaying step size, chosen per setup on seed 42's validation AUPRC. Part of their logs was overwritten, so each run was recomputed outside Flower instead. All 110 gave identical weights, which rules out lost clients.</li>
+    <li>SMOTE skips a client with fewer than 6 frauds, so that client counts as zero amplification.</li>
+    <li>LR and SVM runs do not log aggregation weights, so the weight chart covers FFD and FT-Transformer only.</li>
+    <li>XGBoost is FedXGBllr's centralized counterpart and shares its row.</li>
+  </ul>
+</section>
+</div>
+<script src="page.js"></script>

@@ -21,7 +21,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else _DEFAULT_OUT
 DS = {"baf": "BAF", "creditcard": "ULB", "paysim": "PaySim"}
 MODEL_ORDER = ["lr", "svm", "gbm", "ffd", "bert_fraud", "fedxgbllr"]
 MODEL_LABEL = {"lr": "LR", "svm": "SVM", "gbm": "GBM", "ffd": "FFD",
-               "bert_fraud": "BERT", "fedxgbllr": "FedXGBllr"}
+               "bert_fraud": "FT-Transformer", "fedxgbllr": "FedXGBllr"}
 TIER = {"lr": "exact", "svm": "exact", "gbm": "exact",
         "ffd": "sampled", "bert_fraud": "sampled", "fedxgbllr": "sampled"}
 COLS = [("baf","dirichlet","none"),("baf","dirichlet","smote"),("baf","iid","none"),

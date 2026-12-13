@@ -1,0 +1,172 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<link rel="stylesheet" href="page.css">
+<div class="rk" data-read lang="en">
+<header class="rk-head" id="top">
+  <h1 id="title">Model Ranking Across Blocks</h1>
+  <p class="rk-lead">Across the 11 federated blocks, <b data-draw="leadAvg" data-source="lead" data-field="best_avg" data-row="0">—</b> has the lowest mean rank (<b data-draw="leadAvgRank" data-source="lead" data-field="best_avg_rank" data-row="0">—</b>; first in <b data-draw="leadAvgP1" data-source="lead" data-field="best_avg_p1" data-row="0">—</b> of seed resamples), and <b data-draw="leadRob" data-source="lead" data-field="robust" data-row="0">—</b> has the smallest worst case: <b data-draw="leadRobReg" data-source="lead" data-field="robust_regret" data-row="0">—</b> below the best model, in <span data-draw="leadRobBlock" data-source="lead" data-field="robust_block" data-row="0">—</span>.</p>
+  <p class="rk-sub">Ten seeds (1–7, 42, 123, 2024), test AUPRC. A block is one dataset × condition × SMOTE arm. Models are ranked within each block, so PaySim's high AUPRC and BAF's low AUPRC count the same. FedXGBllr's centralized cells are plain XGBoost. Federated SVM uses its corrected v2 runs (11 December 2026); every other model is unchanged.</p>
+</header>
+
+<nav class="rk-nav" aria-label="Sections">
+  <a href="#expect">Expectations</a><a href="#overall">Ranks and regret</a><a href="#arms">By SMOTE arm</a><a href="#cd">Critical difference</a><a href="#heat">Every block</a><a href="#pairs">Pairwise tests</a><a href="#within">Within a block</a><a href="#seed42">Seed 42</a><a href="#lodo">Leave one dataset out</a><a href="#gbm">GBM worst case</a><a href="#notes">Method</a>
+</nav>
+
+<section class="rk-sec" id="expect">
+  <h2>Stated expectations, checked</h2>
+  <p class="rk-sub">Written before any rank was computed, but after the ten-seed mean page, so they are not blind (docs/predictions-ranking.md). Verdict rules were fixed in that file.</p>
+  <div class="rk-scroll">
+    <table class="rk-table" data-source="scorecard" data-row-key="id">
+      <thead><tr><th data-field="id">Id</th><th data-field="prediction">Expectation</th><th data-field="verdict">Verdict</th><th data-field="evidence">Evidence</th></tr></thead>
+      <tbody data-draw="scorecard"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="rk-sec" id="overall">
+  <h2>Best on average and most robust</h2>
+  <p class="rk-sub">Mean rank: average of the model's rank over the scope's blocks (1 = best). The interval and P(#1) come from 10,000 resamples of the ten seeds. Regret: 1 − AUPRC / best AUPRC in the block, on seed means; max regret is the model's worst block.</p>
+  <div class="rk-seg" role="group" aria-label="Scope">
+    <button type="button" class="rk-segbtn" data-scope="A" aria-pressed="false">A · all 16 blocks</button>
+    <button type="button" class="rk-segbtn" data-scope="B" aria-pressed="true">B · federated, 11</button>
+    <button type="button" class="rk-segbtn" data-scope="B_none" aria-pressed="false">B · no SMOTE, 6</button>
+    <button type="button" class="rk-segbtn" data-scope="B_smote" aria-pressed="false">B · SMOTE, 5</button>
+    <button type="button" class="rk-segbtn" data-scope="C_PaySim" aria-pressed="false">PaySim, 6</button>
+    <button type="button" class="rk-segbtn" data-scope="C_ULB" aria-pressed="false">ULB, 6</button>
+    <button type="button" class="rk-segbtn" data-scope="C_BAF" aria-pressed="false">BAF, 4</button>
+  </div>
+  <p class="rk-note" id="rk-cnote" hidden>Per-dataset and per-arm scopes have 4–6 blocks: their ranks are descriptive only, with no Friedman or Nemenyi test.</p>
+  <div class="rk-two">
+    <div class="rk-scroll">
+      <table class="rk-table" data-source="summary" data-row-key="id">
+        <thead><tr><th data-field="model">Model</th><th data-field="paradigm">Paradigm</th><th data-field="mean_rank" class="num">Mean rank</th><th class="num">95% interval</th><th data-field="p_first" class="num">P(#1)</th><th data-field="mean_regret" class="num">Mean regret</th><th data-field="max_regret" class="num">Max regret</th><th data-field="max_regret_block">Worst block</th><th data-field="worst_rank" class="num">Worst rank</th></tr></thead>
+        <tbody data-draw="summary"></tbody>
+      </table>
+    </div>
+    <figure class="rk-fig" id="scatter-fig">
+      <figcaption>Mean rank against max regret. Lower-left is better on both.</figcaption>
+      <div class="rk-chart" data-draw="scatter" data-source="summary"></div>
+      <div class="rk-key" aria-label="Paradigms">
+        <span><i class="rk-dot rk-p-best_model"></i>Best-model selection</span>
+        <span><i class="rk-dot rk-p-tree_ensemble"></i>Tree ensemble</span>
+        <span><i class="rk-dot rk-p-fedavg"></i>FedAvg</span>
+        <span><i class="rk-dot rk-p-acc_weighted"></i>Accuracy-weighted FedAvg</span>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section class="rk-sec" id="arms">
+  <h2>Federated mean rank by SMOTE arm</h2>
+  <p class="rk-sub">The arms have different block counts (6 without SMOTE, 5 with, since BAF IID has no SMOTE arm), so they sit side by side and the pooled column is for reference only.</p>
+  <div class="rk-scroll">
+    <table class="rk-table rk-narrow" data-source="arms" data-row-key="entry">
+      <thead><tr><th data-field="model">Model</th><th data-field="mean_rank_no_smote_6" class="num">No SMOTE (6)</th><th data-field="mean_rank_smote_5" class="num">SMOTE (5)</th><th data-field="mean_rank_pooled_11" class="num">Pooled (11)</th></tr></thead>
+      <tbody data-draw="arms"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="rk-sec" id="cd">
+  <h2>Can the mean ranks be told apart?</h2>
+  <p class="rk-sub">Friedman test on the block × model ranks, Iman–Davenport F, then the Nemenyi critical difference at α = 0.05 (q = 2.850 for six models). Bars join models whose mean ranks differ by less than the CD. The blocks come from three datasets and are not independent, so treat these tests as descriptive.</p>
+  <div class="rk-scroll">
+    <table class="rk-table rk-narrow" data-source="friedman" data-row-key="scope">
+      <thead><tr><th data-field="scope">Scope</th><th data-field="N" class="num">Blocks</th><th data-field="chi2_F" class="num">χ²<sub>F</sub></th><th data-field="F_ID" class="num">F (Iman–Davenport)</th><th data-field="p_F" class="num">p</th><th data-field="CD" class="num">CD</th></tr></thead>
+      <tbody data-draw="friedman"></tbody>
+    </table>
+  </div>
+  <div class="rk-cdgrid">
+    <figure class="rk-fig" id="cd-a"><figcaption>Scope A, all blocks</figcaption><div class="rk-chart rk-cd" data-draw="cd" data-scope="A" data-source="summary friedman"></div></figure>
+    <figure class="rk-fig" id="cd-b"><figcaption>Scope B, federated only</figcaption><div class="rk-chart rk-cd" data-draw="cd" data-scope="B" data-source="summary friedman"></div></figure>
+  </div>
+</section>
+
+<section class="rk-sec" id="heat">
+  <h2>Rank in every block</h2>
+  <p class="rk-sub">Darker is a better rank. The small number is the mean test AUPRC over ten seeds. Point at a cell for the seed-42 rank and the regret.</p>
+  <div class="rk-scroll"><div class="rk-chart rk-heat" data-draw="heat" data-source="blockranks"></div></div>
+</section>
+
+<section class="rk-sec" id="pairs">
+  <h2>Pairwise tests across blocks</h2>
+  <p class="rk-sub">Wilcoxon signed-rank on the paired seed-mean AUPRC across blocks, Holm-corrected over the 15 pairs (Benavoli et al. 2016), next to the Nemenyi verdict. The difference is in AUPRC units, so BAF blocks contribute small differences.</p>
+  <div class="rk-seg" role="group" aria-label="Scope for pairwise tests">
+    <button type="button" class="rk-segbtn rk-pairbtn" data-pscope="A" aria-pressed="false">A · all 16 blocks</button>
+    <button type="button" class="rk-segbtn rk-pairbtn" data-pscope="B" aria-pressed="true">B · federated, 11</button>
+  </div>
+  <div class="rk-scroll">
+    <table class="rk-table" data-source="pairs" data-row-key="id">
+      <thead><tr><th data-field="a">Model a</th><th data-field="b">Model b</th><th data-field="median_diff_a_minus_b" class="num">Median a − b</th><th class="num">Blocks a higher / b higher</th><th data-field="p_raw" class="num">p</th><th data-field="p_holm" class="num">p (Holm)</th><th data-field="separable_holm">Wilcoxon–Holm</th><th data-field="separable_nemenyi">Nemenyi</th></tr></thead>
+      <tbody data-draw="pairs"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="rk-sec" id="within">
+  <h2>Which models can be separated inside one block</h2>
+  <p class="rk-sub">Paired Wilcoxon over the ten seeds for each pair, Holm-corrected within the block. Braces hold models no test separates; a model can sit in two overlapping groups. With ten seeds the smallest exact p is 0.00195 and the smallest Holm-adjusted p is 0.029, so a pair separates only when nearly every seed agrees.</p>
+  <div class="rk-scroll">
+    <table class="rk-table" data-source="groups" data-row-key="block">
+      <thead><tr><th data-field="block_label">Block</th><th data-field="groups">Groups, best first</th><th data-field="n_separable_pairs" class="num">Separable pairs of 15</th></tr></thead>
+      <tbody data-draw="groups"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="rk-sec" id="seed42">
+  <h2>The book's seed against ten seeds</h2>
+  <p class="rk-sub">Kendall's τ between the ten-seed mean-rank order and each alternative, and the model pairs whose order flips. Seed 42 is the seed BAB 4 reports, though BAB 4 still prints SVM's old v1 values.</p>
+  <div class="rk-scroll">
+    <table class="rk-table" data-source="sensitivity" data-row-key="id">
+      <thead><tr><th data-field="scope">Scope</th><th data-field="variant">Compared with</th><th data-field="kendall_tau" class="num">τ</th><th data-field="n_discordant_pairs" class="num">Pairs flipped</th><th data-field="discordant_pairs">Which</th></tr></thead>
+      <tbody data-draw="sensitivity"></tbody>
+    </table>
+  </div>
+  <h3>Block ranks that change under seed 42 alone (scope A)</h3>
+  <div class="rk-scroll">
+    <table class="rk-table" data-source="flips42" data-row-key="id">
+      <thead><tr><th>Block</th><th data-field="entry">Model</th><th data-field="rank_10seed" class="num">Rank, 10 seeds</th><th data-field="rank_variant" class="num">Rank, seed 42</th></tr></thead>
+      <tbody data-draw="flips42"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="rk-sec" id="lodo">
+  <h2>Leave one dataset out</h2>
+  <p class="rk-sub">Mean rank with one dataset's blocks removed. The best mean rank in each row is in bold.</p>
+  <div class="rk-scroll">
+    <table class="rk-table">
+      <thead><tr><th>Scope</th><th>Removed</th><th class="num">Blocks</th><th class="num">LR</th><th class="num">SVM</th><th class="num">FFD</th><th class="num">FT-Transformer</th><th class="num">GBM</th><th class="num">FedXGBllr</th></tr></thead>
+      <tbody data-draw="lodo" data-source="lodo"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="rk-sec" id="gbm">
+  <h2>GBM's worst case: saturation check</h2>
+  <p class="rk-sub">Without SMOTE at low base rates, scikit-learn's unregularised leaf values can leave GBM with a single tree whose output saturates. For each block where GBM's worst rank or max regret falls: is it a no-SMOTE ULB or PaySim block, how many seeds' selected model kept one tree (n_iter), and how many test rows sit at probability exactly 1.0 (replayed from the logged runs).</p>
+  <div class="rk-scroll">
+    <table class="rk-table" data-source="gbmflags" data-row-key="id">
+      <thead><tr><th data-field="scope">Scope</th><th data-field="kind">Where</th><th>Block</th><th data-field="no_smote_ulb_or_paysim">No-SMOTE ULB/PaySim</th><th data-field="seeds_one_tree">One-tree seeds</th><th data-field="seeds_with_p1_rows" class="num">Seeds with p = 1.0 rows</th><th data-field="seeds_p1_measured" class="num">Seeds measured</th><th data-field="median_p1_rows" class="num">Median rows at 1.0</th><th data-field="saturated_one_tree_case">Saturated one-tree case</th></tr></thead>
+      <tbody data-draw="gbmflags"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="rk-sec" id="notes">
+  <details>
+    <summary>How the numbers are made</summary>
+    <ul class="rk-notes">
+      <li>Input: results/seeds/_bundle/metrics_long.csv with the 110 federated SVM runs replaced by v2 (v2/experiments/pages_svm_v2.py), 960 valid runs (10 seeds × 96 cells). The 2 BAF blocks where SMOTE adds nothing (centralized and IID) were never run, which leaves 16 blocks. No cell is missing; a missing one would drop its whole block for every model, never be filled.</li>
+      <li>Seed 42's AUPRC equals results/seeds/seed42/clean_summary.csv, the file analysis/book_numbers.py reads for BAB 4, in the 85 cells that are not federated SVM. The other 11 are v2 runs (v2/PLAN-svm.md).</li>
+      <li>The design is paired: within a seed, dataset and condition, every model and both SMOTE arms share one partition hash.</li>
+      <li>Ranks: scipy rankdata, average for ties. Primary score: mean AUPRC over seeds. Sensitivity: median over seeds, seed 42 alone, and the mean of within-seed ranks.</li>
+      <li>Friedman and Iman–Davenport after Demšar (2006); Nemenyi CD = q·√(k(k+1)/6N). Wilcoxon–Holm after Benavoli, Corani and Mangili (2016). Exact Wilcoxon p wherever there are no ties or zero differences.</li>
+      <li>Bootstrap: 10,000 resamples of the ten seeds with numpy default_rng(20261210); each resample recomputes seed means, block ranks and mean ranks. P(#1) splits ties equally.</li>
+      <li>Code: analysis/ranking/rank_models.py and gbm_saturation.py. Sources shows both.</li>
+    </ul>
+  </details>
+</section>
+</div>
+<script src="page.js"></script>

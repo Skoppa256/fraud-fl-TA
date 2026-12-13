@@ -35,6 +35,8 @@ import pandas as pd  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RESOURCES = PROJECT_ROOT / "buku" / "resources"
+# Slide-only images (sidang deck). Never read by buku/; save(..., out_dir=SLIDE_FIGS).
+SLIDE_FIGS = PROJECT_ROOT / "slide_figs"
 RESULTS = PROJECT_ROOT / "results"
 
 # Inputs, all written by the experiment / analysis pipeline.
@@ -64,7 +66,7 @@ DATASET_LONG = {"paysim": "PaySim", "creditcard": "ULB Credit Card",
 DATASET_ORDER = ["paysim", "creditcard", "baf"]
 
 MODEL_LABEL = {"lr": "LR", "svm": "SVM", "gbm": "GBM", "ffd": "FFD",
-               "bert_fraud": "BERT", "fedxgbllr": "FedXGBllr", "xgb": "XGBoost"}
+               "bert_fraud": "FT-Transformer", "fedxgbllr": "FedXGBllr", "xgb": "XGBoost"}
 MODEL_ORDER = ["lr", "svm", "gbm", "ffd", "bert_fraud", "fedxgbllr"]
 
 # sweep_master.csv `aggregation` codes -> label used in the thesis prose (BAB 3).
@@ -162,6 +164,36 @@ def idn_formatter(nd: int):
     return FuncFormatter(lambda v, _pos: idn(v, nd))
 
 
+def half_up(x: float, nd: int) -> str:
+    """Round half-up to nd decimals, as the thesis does (0,8415 -> 0,842; Python's
+    round() and f-strings round half-even on the binary value instead). Works on
+    the shortest decimal repr of x, i.e. on the number as the CSV/log wrote it.
+    Returns the dot-decimal string, e.g. '0.842'."""
+    from decimal import ROUND_HALF_UP, Decimal
+    return str(Decimal(repr(float(x))).quantize(Decimal(1).scaleb(-nd),
+                                                rounding=ROUND_HALF_UP))
+
+
+def check_references(checks: Sequence[tuple], what: str) -> None:
+    """Compare computed values with reference values the author verified.
+
+    checks: (label, raw value, decimals, expected dot-decimal string). Prints
+    every comparison with its raw value; any mismatch is a hard error (nothing
+    is written, since callers run this before drawing)."""
+    bad = []
+    print(f"reference check — {what}:")
+    for name, raw, nd, expected in checks:
+        got = half_up(raw, nd)
+        ok = got == expected
+        print(f"  [{'cocok' if ok else 'TIDAK COCOK'}] {name}: raw={raw!r} -> "
+              f"{idn(float(got), nd)} (acuan {idn(float(expected), nd)})")
+        if not ok:
+            bad.append(name)
+    if bad:
+        fail(f"{len(bad)} reference value(s) do not match ({what}): {bad}. "
+             f"No figure written.")
+
+
 # --------------------------------------------------------------------------- #
 # style
 # --------------------------------------------------------------------------- #
@@ -239,16 +271,22 @@ def apply_style() -> None:
     })
 
 
-def save(fig, name: str) -> Path:
+def save(fig, name: str, out_dir: Path = None, exact_size: bool = False) -> Path:
     """Write buku/resources/<name> with input provenance in the PNG metadata.
 
     No timestamp is embedded, so re-running on unchanged inputs yields a
     byte-identical file and `git diff` stays quiet.
+
+    out_dir defaults to buku/resources; slide figures pass SLIDE_FIGS.
+    exact_size keeps the canvas at figsize x 300 dpi instead of cropping to the
+    tight bounding box (slides are placed at a fixed size); the caller then
+    lays the figure out so nothing falls outside the canvas.
     """
     if not _SOURCES:
         fail(f"{name}: refusing to save a figure that read no input data.")
-    out = RESOURCES / name
-    RESOURCES.mkdir(parents=True, exist_ok=True)
+    out_dir = RESOURCES if out_dir is None else Path(out_dir)
+    out = out_dir / name
+    out_dir.mkdir(parents=True, exist_ok=True)
     meta = {
         "Software": None,
         "Title": name,
@@ -262,8 +300,8 @@ def save(fig, name: str) -> Path:
     import warnings
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        fig.savefig(out, dpi=300, bbox_inches="tight", pad_inches=0.04,
-                    facecolor="white", metadata=meta)
+        fig.savefig(out, dpi=300, bbox_inches=None if exact_size else "tight",
+                    pad_inches=0.04, facecolor="white", metadata=meta)
     missing = sorted({str(w.message) for w in caught
                       if "missing from font" in str(w.message)})
     plt.close(fig)

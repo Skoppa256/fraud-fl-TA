@@ -1,0 +1,102 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<link rel="stylesheet" href="page.css">
+<div class="m10" data-read lang="en">
+<header class="m10-head" id="top">
+  <h1 id="title">SHAP Stability, Ten Seeds</h1>
+  <p class="m10-lead">Across ten seeds, the median weighted rank correlation of SHAP importances between clients is <b data-draw="medW" data-source="levels" data-field="median" data-row="0">—</b> over <b data-draw="nCells" data-source="levels" data-field="cells" data-row="0">—</b> cell-seeds, and the lowest is <b data-draw="lowW" data-source="levels" data-field="lowest" data-row="0">—</b>. The book's drop in that agreement from IID to Non-IID (p = 0,0017) reaches p &lt; 0,05 in <b data-draw="sigAll" data-source="sigCounts" data-field="all" data-row="0">—</b> of 10 seeds for all six models, <b data-draw="sigKernel" data-source="sigCounts" data-field="kernel" data-row="0">—</b> for the KernelSHAP models and <b data-draw="sigLsg" data-source="sigCounts" data-field="lsg" data-row="0">—</b> for LR, SVM and GBM.</p>
+  <p class="m10-sub" id="svm-v2">SHAP for federated SVM was recomputed on its corrected v2 models (11 December 2026). Every other model is unchanged. The book column still shows what BAB 4 prints, which for SVM is the old v1 value.</p>
+  <p class="m10-note" id="provisional" hidden>Seed 7's BAF FT-Transformer Non-IID SMOTE cell is still being recomputed, so that cell and the claims that use it rest on nine seeds until it arrives. It is not part of any IID/Non-IID pair, so the per-seed test below is complete.</p>
+</header>
+
+<nav class="m10-nav" aria-label="Sections">
+  <a href="#claims">Claims</a><a href="#test">IID vs Non-IID per seed</a><a href="#agree">Agreement per model</a><a href="#tables">Book tables</a><a href="#features">Top features</a><a href="#notes">Method</a>
+</nav>
+
+<section class="m10-sec" id="claims">
+  <h2>RQ3 claims in the Kesimpulan, seed by seed</h2>
+  <p class="m10-sub">Each claim of Kesimpulan item 3 tested in every seed. Squares run seed 1 to 7, then 42, 123 and 2024; filled means the claim holds in that seed, and the outlined square is seed 42, the book's seed. Select a row to see each seed's value.</p>
+  <div class="m10-key" aria-label="Key">
+    <span><i class="m10-chip m10-broad"></i>Holds in ≥ 80% of seeds</span>
+    <span><i class="m10-chip m10-mixed"></i>Mixed</span>
+    <span><i class="m10-chip m10-rare"></i>Holds in ≤ 30%</span>
+  </div>
+  <div class="m10-scroll">
+    <table class="m10-table m10-claims" data-source="claims" data-row-key="id">
+      <thead><tr><th data-field="id">Id</th><th data-field="text">Claim</th><th data-field="book">Book</th><th data-field="mean">Mean of 10 seeds</th><th>Seeds where it holds</th></tr></thead>
+      <tbody data-draw="claims"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="m10-sec" id="test">
+  <h2>Does agreement fall from IID to Non-IID? The test in each seed</h2>
+  <p class="m10-sub">The §4.3.2 test as analysis/rq3_wilcoxon.py runs it: one-sided Wilcoxon signed-rank, IID greater than Non-IID, on the weighted between-client rank correlation of the 30 IID/Non-IID pairs (15 KernelSHAP, 15 LR/SVM/GBM). Each cell gives the pairs that fall, the mean fall, and p. Shaded: p &lt; 0,05. The last row runs the same test on each cell's ten-seed mean.</p>
+  <div class="m10-scroll">
+    <table class="m10-table">
+      <thead><tr><th>Seed</th><th class="num">All six models</th><th class="num">FFD, FT-Transformer, FedXGBllr</th><th class="num">LR, SVM, GBM</th></tr></thead>
+      <tbody data-draw="wilcoxon" data-source="wilcoxon"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="m10-sec" id="agree">
+  <h2>Agreement between clients, per model</h2>
+  <p class="m10-sub">One dot per seed and main federated cell (dataset, condition, SMOTE arm). The bar is the model's median. Seed 42 is drawn as a diamond. Point at a dot for its cell.</p>
+  <div class="m10-seg" role="group" aria-label="Measure">
+    <button type="button" class="m10-metric" data-metric="weighted_between" aria-pressed="true">Weighted rank correlation</button>
+    <button type="button" class="m10-metric" data-metric="between_mean" aria-pressed="false">Unweighted</button>
+    <button type="button" class="m10-metric" data-metric="kuncheva" aria-pressed="false">Kuncheva</button>
+    <button type="button" class="m10-metric" data-metric="jaccard_at5" aria-pressed="false">Jaccard@5</button>
+  </div>
+  <div class="m10-key" aria-label="Key">
+    <span><i class="m10-dot" data-series="0"></i>IID</span>
+    <span><i class="m10-dot" data-series="1"></i>Non-IID</span>
+  </div>
+  <div class="m10-plot" data-draw="agreeplot" data-source="agree"></div>
+</section>
+
+<section class="m10-sec" id="tables">
+  <h2>The RQ3 tables of BAB 4, as ten-seed means</h2>
+  <p class="m10-sub">The big number is the mean of ten seeds, rounded as the book rounds. Below it is the book's value. The strip shows the ten seeds from lowest to highest, with the book's value as the dark diamond and the mean as a tick. A Δ is the difference of the two rounded means, as in the book. Point at a cell for each seed's value.</p>
+  <div class="m10-controls">
+    <label for="m10-table">Table</label>
+    <select class="dash-select" id="m10-table" aria-label="Book table">
+      <option value="tab-4-rq3-noniid">Korelasi peringkat berbobot antar client, IID dan Non-IID tanpa SMOTE</option>
+      <option value="tab-4-rq3-noniid-smote">Korelasi peringkat berbobot antar client, IID dan Non-IID dengan SMOTE</option>
+      <option value="tab-4-rq3-kuncheva-noniid">Indeks Kuncheva antar client, IID dan Non-IID tanpa SMOTE</option>
+      <option value="tab-4-rq3-kuncheva-noniid-smote">Indeks Kuncheva antar client, IID dan Non-IID dengan SMOTE</option>
+      <option value="tab-4-rq3-kuncheva">Rata-rata indeks Kuncheva dan Jaccard@5 lima fitur terpenting per dataset</option>
+      <option value="tab-4-rq3-smote">Perubahan konsistensi setelah SMOTE pada beberapa konfigurasi Non-IID</option>
+      <option value="tab-4-rq3-seeds">Kesepakatan pengulangan dan antar client pada KernelSHAP tersampel</option>
+    </select>
+    <button type="button" class="m10-btn" id="m10-prev" aria-label="Previous table">‹</button>
+    <button type="button" class="m10-btn" id="m10-next" aria-label="Next table">›</button>
+  </div>
+  <div class="m10-key" aria-label="Cell key">
+    <span><i class="m10-swatch m10-flip"></i>The mean changes direction from the book</span>
+    <span><i class="m10-swatch m10-far"></i>Book value 2 SD or more from the mean</span>
+  </div>
+  <div class="m10-tablebox" data-draw="booktable" data-source="cells"></div>
+</section>
+
+<section class="m10-sec" id="features">
+  <h2>Top features</h2>
+  <p class="m10-sub">The book lists the five features that most often sit in a model's top five by mean |SHAP|. Here, how many seeds put each feature in that list.</p>
+  <div class="m10-feat" data-draw="features" data-source="features"></div>
+</section>
+
+<section class="m10-sec" id="notes">
+  <details>
+    <summary>How the numbers are made</summary>
+    <ul class="m10-notes">
+      <li>Input: results/seeds/seed&lt;N&gt;/shap_v2/shap_summary_v2.csv for seeds 1–7, 42, 123 and 2024. Main measurement only: local background and the explainer of record (LinearSHAP for LR and SVM, TreeSHAP for GBM, sampled KernelSHAP for FFD, FT-Transformer and FedXGBllr), federated conditions, 66 cells per seed.</li>
+      <li>Every RQ3 cell built from one of the seven BAF runs that lost clients was recomputed from the retrained model. No cell is missing.</li>
+      <li>Federated SVM: 110 cells explained from the v2 models (v2/experiments/shap_rq3_svm_v2.py) with the v1 measurement unchanged. Run on v1's models, the same script reproduces v1's 66 SVM cells of seeds 1 to 6 exactly.</li>
+      <li>The book's numbers are seed 42 with v1's SVM: analysis/book_numbers.py --seed 42 --check finds no cell that differs from buku/content.typ, where the test gives 22 of 30 pairs and p = 0,0017. With v2's SVM, seed 42 gives 23 of 30 and p = 0,0013.</li>
+      <li>Claims, tables and features come from analysis/seeds/mean10.py; the per-seed test and the agreement chart from analysis/seeds/shap10.py. Sources shows both.</li>
+    </ul>
+  </details>
+</section>
+</div>
+<script src="page.js"></script>

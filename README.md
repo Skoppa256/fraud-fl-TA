@@ -237,6 +237,14 @@ Like the others, the CSV is git-ignored — download it once locally.
    upper bound still uses batch `LinearSVC` — it fits once and never needs
    aggregating.)
 
+   **The thesis uses the v2 local optimiser** (`v2/models/fedavg_svm_v2`,
+   mode `bcd`; see `v2/README.md`): row order reshuffled every round from
+   (seed, round, client), averaged SGD (`average=True`), and a constant step
+   within a round that decays across rounds, η_r = eta0 / (1 + decay · r),
+   with (eta0, decay) chosen per configuration by last-round validation AUPRC
+   (`v2/results/svm/svm_v2_selection.csv`). FedAvg itself is unchanged.
+   `models/fedavg_svm/` is the frozen v1 code and is kept as the record.
+
 4. **GBM with Best-Model Selection** — Each client trains a local
    **`HistGradientBoostingClassifier`** (histogram-based GBM, chosen for speed
    on ~4.4M rows) from scratch each round, ignoring the global model. Instead
@@ -315,7 +323,7 @@ the `(N, 1, 250)` tree-margin tensor (see the FedXGBllr box below).
 | Model | Local estimator (what the client trains) | Parameter exchanged | Aggregation | Source |
 |-------|------------------------------------------|---------------------|-------------|--------|
 | **LR** | `LogisticRegression` (warm-start, resumes from aggregated coef) | `[coef_(1,13), intercept_(1,)]` | **Vanilla FedAvg** (sample-count weighted) | `fedavg_lr/client.py`, `strategy.py:38-49` |
-| **SVM** | `SGDClassifier(loss="hinge")` — linear SVM by SGD, warm-start, `tol=None` | `[coef_(1,13), intercept_(1,)]` | **Vanilla FedAvg** | `fedavg_svm/client.py`, `strategy.py:38-49` |
+| **SVM** | `SGDClassifier(loss="hinge")` — linear SVM by SGD, warm-start, `tol=None`; thesis runs use v2: per-round reshuffle, `average=True`, constant step eta0/(1+decay·r) | `[coef_(1,13), intercept_(1,)]` | **Vanilla FedAvg** | `fedavg_svm/client.py`, `strategy.py:38-49`; v2: `v2/models/fedavg_svm_v2/client.py` |
 | **GBM** | `HistGradientBoostingClassifier`, retrained from scratch each round | whole model, pickled → uint8 array | **Best-model selection** (argmax val AUPRC; no averaging) | `gbm_bestmodel/client.py`, `strategy.py:124-188` |
 | **FedXGBllr** | 50 XGBoost trees/client (fitted once, frozen) **+** shared 1-D CNN | `[CNN weights, this client's tree ensemble]` | **Hybrid**: CNN via sample-count-weighted FedAvg (by local N_k); trees **concatenated** (kept whole, sorted by cid) | `fedxgbllr/hfedxgboost/strategy.py:45-79` |
 | **FFD** | 1-D CNN on the 13 features (`(B,1,13)`), SGD, 5 local epochs | all CNN weights | **`AccuracyWeightedFedAvg`** (n_c · local AUPRC) | `ffd/strategy.py:46-106` |

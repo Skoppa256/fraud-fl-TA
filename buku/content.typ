@@ -111,8 +111,8 @@ FedXGBllr.
 Selain model parametrik dan model berbasis tree, implementasi model deep
 learning pada FL juga dipertimbangkan untuk financial fraud detection. Model deep
 learning yang digunakan adalah FFD yang menggunakan arsitektur 1D Convolutional
-Neural Network dan model tabular Transformer berbasis FT-Transformer yang disebut
-dengan BERT @gorishniy2021fttransformer.
+Neural Network dan model tabular Transformer, yaitu FT-Transformer
+@gorishniy2021fttransformer.
 Penambahan kedua model tersebut memperluas perbandingan agar mencakup
 karakteristik model parametrik, model berbasis tree, dan model berbasis deep
 learning dalam menghadapi distribusi data yang heterogen dalam konteks financial
@@ -156,19 +156,15 @@ merefleksikan heterogenitas data antar institusi dan kerangka kerja Flower
 Berdasarkan latar belakang yang telah diuraikan, penelitian ini merumuskan tiga
 pertanyaan penelitian sebagai berikut:
 
-+ Bagaimana perbandingan performa model Federated Learning berbasis tree
-  (FedXGBllr) terhadap model berbasis gradient (Logistic Regression, Support
-  Vector Machine) dengan agregasi FedAvg, model Gradient Boosting Machine dengan
-  agregasi best-model selection, serta model deep learning (FFD berbasis 1D CNN
-  dan BERT berbasis tabular Transformer) dengan agregasi accuracy-weighted
-  FedAvg dalam mendeteksi financial fraud?
++ Bagaimana perbandingan performa model Federated Learning berbasis tree, model
+  berbasis gradient, dan model deep learning dalam mendeteksi financial fraud?
 + Bagaimana pengaruh heterogenitas distribusi data (IID dan Non-IID) serta
   penanganan class imbalance (SMOTE) terhadap performa model dalam Federated
   Learning?
-+ Bagaimana karakteristik explainability model FL berbasis tree, model berbasis
-  gradient, dan model deep learning, ditinjau dari konsistensi feature
-  importance berbasis SHAP antar client dan stabilitasnya di bawah kondisi
-  Non-IID?
++ Bagaimana karakteristik explainability model Federated Learning berbasis
+  tree, model berbasis gradient, dan model deep learning, ditinjau dari
+  konsistensi feature importance berbasis SHAP antar client dan stabilitasnya
+  di bawah kondisi Non-IID?
 
 == Batasan Masalah
 
@@ -183,10 +179,10 @@ metodologis, ditetapkan sejumlah batasan masalah sebagai berikut:
 + Model yang dievaluasi dalam penelitian ini terbatas pada enam algoritma, yaitu
   Logistic Regression (LR), Support Vector Machine (SVM), Gradient Boosting
   Machine (GBM), Financial Fraud Detection network (FFD), dan tabular
-  Transformer (FT-Transformer, dilabeli BERT), serta FedXGBllr
+  Transformer (FT-Transformer), serta FedXGBllr
   @ma2023fedxgbllr.
 + Paradigma agregasi yang digunakan dalam penelitian ini terbatas pada empat paradigma, yaitu FedAvg untuk model parametrik (LR, SVM), best-model selection
-  untuk GBM, accuracy-weighted FedAvg untuk model deep learning (FFD, BERT),
+  untuk GBM, accuracy-weighted FedAvg untuk model deep learning (FFD, FT-Transformer),
   serta tree ensemble aggregation dengan learnable learning rates untuk
   FedXGBllr.
 + Heterogenitas data antar client disimulasikan melalui partisi Dirichlet dengan
@@ -208,19 +204,16 @@ metodologis, ditetapkan sejumlah batasan masalah sebagai berikut:
 Berdasarkan rumusan masalah yang telah ditetapkan, penelitian ini memiliki tiga
 tujuan utama yang saling terkait, yaitu:
 
-+ Mengevaluasi dan membandingkan performa model Federated Learning berbasis tree
-  (FedXGBllr) terhadap model berbasis gradient (Logistic Regression, Support
-  Vector Machine) dengan agregasi FedAvg, model Gradient Boosting Machine dengan
-  agregasi best-model selection, serta model deep learning (FFD berbasis 1D CNN
-  dan BERT berbasis tabular Transformer) dengan agregasi accuracy-weighted
-  FedAvg dalam mendeteksi financial fraud.
++ Mengevaluasi dan membandingkan performa model Federated Learning berbasis
+  tree, model berbasis gradient, dan model deep learning dalam mendeteksi
+  financial fraud.
 + Menganalisis pengaruh heterogenitas distribusi data (IID dan Non-IID) serta
   penanganan class imbalance (SMOTE) terhadap performa model dalam Federated
   Learning.
-+ Menganalisis karakteristik explainability model FL berbasis tree, model
-  berbasis gradient, dan model deep learning, ditinjau dari konsistensi feature
-  importance berbasis SHAP antar client dan stabilitasnya di bawah kondisi
-  Non-IID.
++ Menganalisis karakteristik explainability model Federated Learning berbasis
+  tree, model berbasis gradient, dan model deep learning, ditinjau dari
+  konsistensi feature importance berbasis SHAP antar client dan stabilitasnya
+  di bawah kondisi Non-IID.
 
 == Manfaat
 
@@ -377,7 +370,7 @@ client memengaruhi konsistensi feature importance. Oleh karena itu, penelitian
 ini menganalisis stabilitas interpretasi SHAP pada kondisi IID dan Non-IID
 dengan membandingkan model parametrik, model berbasis tree, dan model deep
 learning. Perbandingan tersebut mencakup FedAvg untuk LR dan SVM, best-model
-selection untuk GBM, accuracy-weighted FedAvg untuk FFD dan BERT, serta tree
+selection untuk GBM, accuracy-weighted FedAvg untuk FFD dan FT-Transformer, serta tree
 ensemble aggregation dengan learnable learning rates untuk FedXGBllr.
 
 === Rangkuman Penelitian Terdahulu
@@ -596,6 +589,10 @@ trick yang memetakan data ke ruang berdimensi lebih tinggi. Pada konteks
 penelitian ini, SVM linear digunakan agar parameternya dapat diagregasi
 menggunakan FedAvg.
 
+Parameter SVM linear dapat dipelajari menggunakan stochastic gradient descent (SGD) dengan hinge loss, yaitu fungsi loss yang memberi penalti pada sampel yang salah diklasifikasikan atau terlalu dekat dengan hyperplane. SGD memperbarui bobot model secara bertahap, dan setiap langkah pembaruan hanya menggunakan satu sampel training. Besar setiap langkah ditentukan oleh learning rate. Pada FL, langkah-langkah tersebut dijalankan secara lokal oleh setiap client sebelum parameternya dirata-ratakan menggunakan FedAvg. #cite(<li2020fedavgconv>, form: "prose") menunjukkan bahwa FedAvg dengan beberapa langkah lokal memerlukan learning rate yang menurun antar putaran agar model global mencapai convergence pada data Non-IID. Dengan learning rate yang tetap, model global hanya mendekati titik optimum hingga jarak yang sebanding dengan besar learning rate tersebut.
+
+Selain itu, bobot hasil SGD dapat distabilkan melalui averaged SGD @polyak1992averaging. Pada averaged SGD, bobot akhir adalah rata-rata bobot dari seluruh langkah pembaruan, bukan bobot pada langkah terakhir. Secara intuitif, rata-rata tersebut meredam lompatan bobot yang timbul karena setiap langkah hanya melihat satu sampel. Pada penelitian ini, learning rate yang menurun antar putaran dan averaged SGD digunakan pada training lokal SVM sebagaimana dirancang pada Subbab 3.3.4.
+
 === Model Berbasis Tree
 
 Gradient Boosting Machine (GBM) adalah model ensemble yang membangun pohon
@@ -674,13 +671,10 @@ dimensi tersebut tidak menunjukkan bahwa penelitian memodelkan urutan waktu
 transaksi. Prediksi tetap diberikan pada setiap baris data tabular yang menjadi
 input model.
 
-Adapun model yang diberi nama BERT pada eksperimen merupakan tabular Transformer
-berbasis FT-Transformer dan bukan model bahasa BERT yang dilatih pada dataset
-teks. FT-Transformer mengembangkan representasi token dari fitur tabular dan
-menggunakan self-attention untuk mempelajari hubungan antar fitur
-@gorishniy2021fttransformer. Nama BERT dipertahankan agar konsisten dengan
-identitas model dalam hasil eksperimen sedangkan istilah FT-Transformer
-digunakan untuk menjelaskan arsitekturnya.
+Model FT-Transformer pada penelitian ini merupakan tabular Transformer yang
+mengembangkan representasi token dari fitur tabular dan menggunakan
+self-attention untuk mempelajari hubungan antar fitur
+@gorishniy2021fttransformer.
 
 === Distribusi Data Non-IID dan Partisi Dirichlet
 
@@ -1304,17 +1298,25 @@ Pada skenario Non-IID, pemeriksaan tersebut dilakukan secara terpisah untuk seti
 
 === Perancangan Pelatihan Model dan Skema Agregasi
 
-Pelatihan federated dirancang untuk membandingkan enam model, yaitu Logistic Regression (LR), Support Vector Machine (SVM), Gradient Boosting Machine (GBM), FFD, BERT, dan FedXGBllr. Setiap model menggunakan paradigma agregasi yang disesuaikan dengan bentuk parameter dan arsitekturnya. Empat paradigma yang digunakan adalah FedAvg, best-model selection, accuracy-weighted FedAvg, serta tree ensemble aggregation dengan learnable learning rates melalui jaringan 1D CNN.
+Pelatihan federated dirancang untuk membandingkan enam model, yaitu Logistic Regression (LR), Support Vector Machine (SVM), Gradient Boosting Machine (GBM), FFD, FT-Transformer, dan FedXGBllr. Setiap model menggunakan paradigma agregasi yang disesuaikan dengan bentuk parameter dan arsitekturnya. Empat paradigma yang digunakan adalah FedAvg, best-model selection, accuracy-weighted FedAvg, serta tree ensemble aggregation dengan learnable learning rates melalui jaringan 1D CNN.
 
 Pada LR dan SVM linear, setiap client melatih model menggunakan data lokal, lalu mengirimkan koefisien dan bias ke server. Server menggabungkan parameter tersebut menggunakan FedAvg, yaitu rata-rata berbobot berdasarkan jumlah sampel training setiap client. Parameter hasil agregasi kemudian digunakan untuk melanjutkan pelatihan lokal pada putaran berikutnya. LR menggunakan solver lbfgs yang optimasi lokalnya dibatasi oleh jumlah iterasi solver, bukan oleh local epochs seperti pada jaringan saraf. Meskipun prosedur optimasinya berbeda, kedua model tetap menghasilkan parameter linear yang dapat dirata-ratakan.
 
+Training lokal SVM menggunakan SGD dengan tiga pengaturan. Pertama, urutan sampel training diacak ulang pada setiap putaran menggunakan seed yang diturunkan dari random seed, nomor putaran, dan nomor client. Pengacakan ini dilakukan agar training lokal tidak mengulang urutan pembaruan yang sama pada setiap putaran. Kedua, client mengirimkan bobot hasil averaged SGD, yaitu rata-rata bobot selama training lokal pada putaran tersebut. Ketiga, learning rate bernilai konstan selama satu putaran dan menurun antar putaran sesuai @eq-svm-lr, sejalan dengan syarat convergence FedAvg pada data Non-IID @li2020fedavgconv.
+
+$ eta_r = eta_0 / (1 + delta r) $ <eq-svm-lr>
+
+dengan $eta_r$ sebagai learning rate pada putaran ke-$r$ ($r = 1, 2, dots, R$), $eta_0$ sebagai learning rate dasar, dan $delta$ sebagai laju penurunan learning rate. Nilai $delta = 0$ menghasilkan learning rate yang sama pada seluruh putaran.
+
+Nilai $eta_0$ dan $delta$ dipilih secara terpisah untuk setiap konfigurasi dataset, skema partisi, dan SMOTE. Pemilihan didasarkan pada AUPRC validasi model global pada putaran terakhir karena model yang dievaluasi pada test set juga merupakan model putaran terakhir. Test set tidak digunakan dalam pemilihan tersebut.
+
 Pada GBM, setiap client melatih ensemble pohon secara lokal. Server kemudian mengevaluasi seluruh model client menggunakan validation set terpusat dan memilih model dengan AUPRC tertinggi sebagai model global. Dengan demikian, agregasi GBM tidak merata-ratakan parameter maupun menggabungkan pohon dari seluruh client.
 
-Pada FFD dan BERT, setiap client melatih jaringan selama $E$ local epochs, lalu mengirimkan parameternya ke server. Agregasi menggunakan accuracy-weighted FedAvg, yaitu varian FedAvg dengan bobot client yang mempertimbangkan jumlah sampel lokal dan AUPRC lokal client tersebut. AUPRC lokal dihitung pada data training lokal client sebelum SMOTE diterapkan.
+Pada FFD dan FT-Transformer, setiap client melatih jaringan selama $E$ local epochs, lalu mengirimkan parameternya ke server. Agregasi menggunakan accuracy-weighted FedAvg, yaitu varian FedAvg dengan bobot client yang mempertimbangkan jumlah sampel lokal dan AUPRC lokal client tersebut. AUPRC lokal dihitung pada data training lokal client sebelum SMOTE diterapkan.
 
 Training FedXGBllr dilakukan dalam dua tahap. Pada putaran ke-0, setiap client membentuk ensemble pohon XGBoost lokal, lalu server menggabungkan seluruh ensemble tersebut menjadi satu ensemble gabungan. Pada putaran 1 hingga $R$, output ensemble gabungan menjadi input bagi jaringan 1D CNN yang mempelajari bobot kontribusi setiap pohon. Parameter jaringan tersebut dilatih secara lokal dan diagregasi menggunakan FedAvg.
 
-Sebagai pembanding, pelatihan terpusat dilakukan menggunakan LR, SVM linear, GBM, FFD, BERT, dan XGBoost pada training set yang tidak dipartisi ke client. XGBoost terpusat menjadi pembanding berbasis tree untuk FedXGBllr, tetapi tidak memiliki kepala CNN yang digunakan FedXGBllr. Oleh karena itu, selisih antara XGBoost terpusat dan FedXGBllr mencakup perbedaan arsitektur sekaligus skema training, bukan semata-mata pengaruh federasi. Pemetaan model, skema agregasi, dan pembanding terpusat disajikan pada @tab-3-4.
+Sebagai pembanding, pelatihan terpusat dilakukan menggunakan LR, SVM linear, GBM, FFD, FT-Transformer, dan XGBoost pada training set yang tidak dipartisi ke client. XGBoost terpusat menjadi pembanding berbasis tree untuk FedXGBllr, tetapi tidak memiliki kepala CNN yang digunakan FedXGBllr. Oleh karena itu, selisih antara XGBoost terpusat dan FedXGBllr mencakup perbedaan arsitektur sekaligus skema training, bukan semata-mata pengaruh federasi. Pemetaan model, skema agregasi, dan pembanding terpusat disajikan pada @tab-3-4.
 
 #figure(
   kind: table,
@@ -1325,7 +1327,7 @@ Sebagai pembanding, pelatihan terpusat dilakukan menggunakan LR, SVM linear, GBM
     [Support Vector Machine (SVM)], [Parametrik (linear)], [FedAvg], [SVM linear],
     [Gradient Boosting Machine (GBM)], [Tree ensemble (histogram-based)], [Best-model selection], [GBM],
     [FFD], [Deep learning (1D CNN)], [Accuracy-weighted FedAvg], [FFD],
-    [BERT (FT-Transformer)], [Deep learning (tabular Transformer)], [Accuracy-weighted FedAvg], [BERT (FT-Transformer)],
+    [FT-Transformer], [Deep learning (tabular Transformer)], [Accuracy-weighted FedAvg], [FT-Transformer],
     [FedXGBllr], [Tree ensemble + CNN], [Tree ensemble aggregation + Learnable LR], [XGBoost],
   ),
   caption: [Pemetaan Model dengan Skema Agregasi Federated Learning dan Model Pembanding Terpusat],
@@ -1355,7 +1357,7 @@ Nilai SHAP menyatakan besar kontribusi setiap fitur terhadap prediksi model pada
     [Interventional; menjelaskan margin fungsi keputusan],
     [GBM dan XGBoost terpusat], [TreeSHAP],
     [Interventional dengan background yang sesuai konfigurasi],
-    [FFD dan BERT], [KernelSHAP],
+    [FFD dan FT-Transformer], [KernelSHAP],
     [Background lokal yang diringkas dengan k-means],
     [FedXGBllr], [KernelSHAP],
     [Menjelaskan output gabungan ensemble pohon dan CNN],
@@ -1363,9 +1365,9 @@ Nilai SHAP menyatakan besar kontribusi setiap fitur terhadap prediksi model pada
   caption: [Pemetaan explainer per model],
 ) <tab-3-explainer>
 
-LR dan SVM linear menggunakan LinearSHAP yang menghitung nilai SHAP secara eksak untuk model linear. GBM dan XGBoost terpusat menggunakan TreeSHAP dengan mode interventional agar nilai SHAP dihitung berdasarkan background data setiap client. FFD, BERT, dan FedXGBllr menggunakan KernelSHAP, yaitu explainer yang dapat diterapkan pada model apa pun karena hanya membutuhkan output prediksi. FedXGBllr memerlukan explainer tersebut karena modelnya merupakan gabungan ensemble pohon dan jaringan CNN. Adapun FFD dan BERT menggunakan KernelSHAP karena explainer berbasis gradient tidak dapat diterapkan secara andal pada BERT sehingga keduanya dievaluasi dengan explainer yang sama.
+LR dan SVM linear menggunakan LinearSHAP yang menghitung nilai SHAP secara eksak untuk model linear. GBM dan XGBoost terpusat menggunakan TreeSHAP dengan mode interventional agar nilai SHAP dihitung berdasarkan background data setiap client. FFD, FT-Transformer, dan FedXGBllr menggunakan KernelSHAP, yaitu explainer yang dapat diterapkan pada model apa pun karena hanya membutuhkan output prediksi. FedXGBllr memerlukan explainer tersebut karena modelnya merupakan gabungan ensemble pohon dan jaringan CNN. Adapun FFD dan FT-Transformer menggunakan KernelSHAP karena explainer berbasis gradient tidak dapat diterapkan secara andal pada FT-Transformer sehingga keduanya dievaluasi dengan explainer yang sama.
 
-Nilai SHAP dihitung terhadap skor model sebelum diubah menjadi probabilitas, yaitu log-odds pada model yang menghasilkan probabilitas dan margin fungsi keputusan pada SVM. Pada FFD, BERT, dan FedXGBllr, skor tersebut diambil langsung dari output jaringan sebelum fungsi Sigmoid. Karena skala SVM berbeda dari model lainnya, perbandingan lintas model dilakukan pada peringkat fitur, bukan pada besar nilai SHAP.
+Nilai SHAP dihitung terhadap skor model sebelum diubah menjadi probabilitas, yaitu log-odds pada model yang menghasilkan probabilitas dan margin fungsi keputusan pada SVM. Pada FFD, FT-Transformer, dan FedXGBllr, skor tersebut diambil langsung dari output jaringan sebelum fungsi Sigmoid. Karena skala SVM berbeda dari model lainnya, perbandingan lintas model dilakukan pada peringkat fitur, bukan pada besar nilai SHAP.
 
 Nilai SHAP setiap sampel kemudian diringkas menjadi satu vektor feature importance untuk setiap client. Feature importance suatu fitur adalah rata-rata nilai absolut SHAP fitur tersebut pada seluruh explanation data, sebagaimana dinyatakan pada @eq-3-gcj. Nilai absolut digunakan agar yang diukur adalah besar pengaruh fitur tanpa memperhatikan arahnya.
 
@@ -1443,15 +1445,17 @@ Pelatihan federated diimplementasikan menggunakan kerangka kerja Flower. Empat s
 
 LR diimplementasikan menggunakan LogisticRegression dari scikit-learn dengan solver lbfgs, sedangkan SVM linear menggunakan SGDClassifier dengan loss hinge. Koefisien dan bias setiap client digabungkan menggunakan FedAvg sesuai rancangan pada Subbab 3.3.4.
 
+Pada SVM, setiap client membentuk SGDClassifier baru pada setiap putaran, lalu bobot awalnya diisi dengan parameter model global melalui `warm_start`. Parameter `random_state` diisi dengan seed putaran dan client, `average` bernilai `True`, dan `learning_rate` bernilai `constant` dengan `eta0` sebesar $eta_r$ pada @eq-svm-lr. Nilai $eta_0$ dan $delta$ dipilih melalui grid search. Setiap titik grid dijalankan sebagai satu training federated lengkap, lalu titik dengan AUPRC validasi tertinggi pada putaran terakhir dipilih. Apabila titik terpilih berada di tepi grid, grid diperluas satu langkah ke arah tepi tersebut. Perluasan ini hanya dilakukan sekali sehingga enam dari sebelas pasangan nilai terpilih masih berada di tepi grid yang diperluas. BAF IID dengan SMOTE tidak memerlukan pemilihan tersendiri karena SMOTE dilewati pada seluruh client konfigurasi tersebut. Kandidat nilai disajikan pada @tab-3-6, sedangkan nilai terpilih setiap konfigurasi disajikan pada @tab-3-svm-lr.
+
 GBM diimplementasikan menggunakan HistGradientBoostingClassifier yang mendukung training pada dataset berukuran besar. Server memilih model client dengan AUPRC validasi tertinggi sebagai model global sesuai @eq-bestmodel. Selain memilih model antar client, implementasi GBM juga memilih jumlah iterasi boosting. Setiap model dilatih hingga batas `max_iter`, lalu setiap prefix boosting, yaitu model yang hanya menggunakan $k$ pohon pertama, dievaluasi menggunakan validation set terpusat. Prefix dengan AUPRC tertinggi dipertahankan sebagai model terpilih dengan jumlah iterasi $k^*$ yang tidak melebihi `max_iter`. Seleksi ini dilakukan pada validation set terpusat, bukan melalui early stopping bawaan pustaka yang membentuk holdout tambahan dari data training. Prosedur yang sama diterapkan pada konfigurasi dengan dan tanpa SMOTE sehingga jumlah iterasi terpilih dapat berbeda antar konfigurasi.
 
-FFD diimplementasikan sebagai jaringan 1D CNN, sedangkan BERT menggunakan arsitektur FT-Transformer. Kedua model dilatih secara lokal menggunakan PyTorch, lalu parameternya diagregasi menggunakan accuracy-weighted FedAvg. Bobot setiap client dihitung dari perkalian jumlah sampel training lokal dengan AUPRC lokal, kemudian dinormalisasi terhadap jumlah bobot seluruh client. Apabila SMOTE diterapkan, jumlah sampel yang digunakan adalah jumlah setelah oversampling.
+FFD diimplementasikan sebagai jaringan 1D CNN, sedangkan FT-Transformer diimplementasikan sebagai tabular Transformer. Kedua model dilatih secara lokal menggunakan PyTorch, lalu parameternya diagregasi menggunakan accuracy-weighted FedAvg. Bobot setiap client dihitung dari perkalian jumlah sampel training lokal dengan AUPRC lokal, kemudian dinormalisasi terhadap jumlah bobot seluruh client. Apabila SMOTE diterapkan, jumlah sampel yang digunakan adalah jumlah setelah oversampling.
 
 FedXGBllr diimplementasikan dengan mengacu pada baseline hfedxgboost pada repositori Flower. Pada tahap pertama, setiap client melatih sejumlah pohon XGBoost. Ensemble lokal tersebut kemudian dihimpun menjadi ensemble gabungan berukuran $M times K$, dengan $M$ sebagai jumlah pohon per-client dan $K$ sebagai jumlah client. Pada tahap kedua, output ensemble gabungan digunakan oleh jaringan 1D CNN untuk mempelajari bobot kontribusi setiap pohon. Ukuran kernel dan stride CNN ditetapkan sama dengan jumlah pohon per-client sehingga setiap langkah konvolusi mencakup seluruh pohon dari satu client. Parameter CNN dilatih secara lokal dan diagregasi menggunakan FedAvg.
 
 Batas maksimum putaran setiap model disajikan pada @tab-3-hp-umum. Batas putaran FedXGBllr pada ULB Credit Card dan BAF berbeda dari model lainnya. Pada FedXGBllr, jumlah putaran yang dijalankan dapat lebih kecil daripada batas tersebut apabila kriteria early stopping terpenuhi. Membatasi FedXGBllr pada 20 putaran mengubah AUPRC validasi paling besar 1,3% dan tidak mengubah 5 dari 11 konfigurasi. Namun, pada ULB dan BAF kondisi Non-IID dengan SMOTE, AUPRC validasi tertinggi baru dicapai pada putaran ke-50 sehingga training kedua konfigurasi tersebut berhenti pada batas putaran.
 
-Validation set terpusat digunakan sebagai sumber evaluasi global pada seluruh skema. Pada LR, SVM, FFD, dan BERT, AUPRC validasi digunakan untuk memantau model global, sedangkan training selalu dijalankan hingga batas putaran. Pada GBM, AUPRC validasi digunakan untuk memilih prefix boosting dan model client terbaik. Pada FedXGBllr, AUPRC validasi digunakan untuk memantau training CNN dan menentukan early stopping.
+Validation set terpusat digunakan sebagai sumber evaluasi global pada seluruh skema. Pada LR, SVM, FFD, dan FT-Transformer, AUPRC validasi digunakan untuk memantau model global, sedangkan training selalu dijalankan hingga batas putaran. Pada GBM, AUPRC validasi digunakan untuk memilih prefix boosting dan model client terbaik. Pada FedXGBllr, AUPRC validasi digunakan untuk memantau training CNN dan menentukan early stopping.
 
 Hyperparameter ditetapkan melalui pencarian terbatas serta nilai acuan dari pustaka atau implementasi baseline. Optimasi ekstensif tidak dilakukan agar eksperimen tetap berfokus pada perbandingan konfigurasi training dan agregasi. Konfigurasi umum seluruh model disajikan pada @tab-3-hp-umum, sedangkan konfigurasi khusus setiap model disajikan pada @tab-3-6.
 
@@ -1462,7 +1466,7 @@ Hyperparameter ditetapkan melalui pencarian terbatas serta nilai acuan dari pust
     table.header(table.cell(colspan: 2)[Parameter], [Nilai]),
     table.cell(colspan: 2)[Jumlah client (K)], [5],
     table.cell(rowspan: 3)[Global rounds (R)],
-    [LR, SVM, GBM, FFD, dan BERT], [20],
+    [LR, SVM, GBM, FFD, dan FT-Transformer], [20],
     [FedXGBllr pada PaySim], [20],
     [FedXGBllr pada ULB dan BAF], [50],
     table.cell(colspan: 2)[Dirichlet $alpha$], [0,5],
@@ -1484,11 +1488,15 @@ Hyperparameter ditetapkan melalui pencarian terbatas serta nilai acuan dari pust
     [C], [1,0],
     [max_iter], [1000],
 
-    table.cell(rowspan: 4)[Support Vector Machine (SVM, SGDClassifier)],
+    table.cell(rowspan: 8)[Support Vector Machine (SVM, SGDClassifier)],
     [Local epochs (E)], [1],
     [max_iter (epoch SGD per putaran)], [5],
     [alpha (regularisasi L2)], [0,0001],
     [loss], [hinge (linear SVM)],
+    [average], [True (averaged SGD)],
+    [learning_rate], [constant dalam satu putaran, $eta_r$ sesuai @eq-svm-lr],
+    [Kandidat $eta_0$], [0,0001; 0,001; 0,01; 0,1 (perluasan: 0,00001 atau 1)],
+    [Kandidat $delta$], [0; 0,1; 0,5 (perluasan: 2,5)],
 
     table.cell(rowspan: 4)[Gradient Boosting Machine (GBM, HistGBM)],
     [max_iter (n_estimators)], [100],
@@ -1501,7 +1509,7 @@ Hyperparameter ditetapkan melalui pencarian terbatas serta nilai acuan dari pust
     [batch_size], [80],
     [learning rate], [0,01],
 
-    table.cell(rowspan: 4)[BERT (FT-Transformer)],
+    table.cell(rowspan: 4)[FT-Transformer],
     [Local epochs (E)], [3],
     [d_model / nhead / num_layers], [64 / 4 / 2],
     [dim_feedforward / dropout], [256 / 0,1],
@@ -1520,6 +1528,29 @@ Hyperparameter ditetapkan melalui pencarian terbatas serta nilai acuan dari pust
   caption: [Konfigurasi Hyperparameter Eksperimen per Model],
 ) <tab-3-6>
 
+#figure(
+  kind: table,
+  table(
+    columns: (auto, auto, auto, auto, auto),
+    table.header([Dataset], [Skema partisi], [SMOTE], [$eta_0$], [$delta$]),
+    table.cell(rowspan: 4)[PaySim],
+    [IID], [Tanpa SMOTE], [0,1], [2,5],
+    [IID], [SMOTE], [0,01], [2,5],
+    [Non-IID], [Tanpa SMOTE], [1], [0,5],
+    [Non-IID], [SMOTE], [0,1], [0],
+    table.cell(rowspan: 4)[ULB],
+    [IID], [Tanpa SMOTE], [0,1], [2,5],
+    [IID], [SMOTE], [0,01], [2,5],
+    [Non-IID], [Tanpa SMOTE], [0,1], [2,5],
+    [Non-IID], [SMOTE], [0,001], [0,1],
+    table.cell(rowspan: 3)[BAF],
+    [IID], [Tanpa SMOTE], [0,0001], [0,1],
+    [Non-IID], [Tanpa SMOTE], [0,0001], [0],
+    [Non-IID], [SMOTE], [0,0001], [0,5],
+  ),
+  caption: [Nilai $eta_0$ dan $delta$ SVM terpilih per konfigurasi],
+) <tab-3-svm-lr>
+
 === Implementasi Modul Evaluasi dan SHAP
 
 Evaluasi dilakukan terhadap model akhir, yaitu model global pada putaran terakhir yang dijalankan. Model yang sama digunakan untuk evaluasi performa dan analisis SHAP. Seluruh model pada dataset yang sama dievaluasi menggunakan test set dan prosedur perhitungan yang seragam. Metrik performa dihitung sesuai rancangan pada Subbab 3.3.5.
@@ -1528,7 +1559,7 @@ Sebagai analisis pendukung, lingkungan lokal sampel minoritas pada training set 
 
 Analisis SHAP diimplementasikan sesuai rancangan pada Subbab 3.3.5. Background data setiap client diambil tanpa pengembalian dari data training lokal setelah class imbalance handling. Pada KernelSHAP, 100 sampel background tersebut diringkas menjadi 10 sentroid menggunakan k-means. Explanation data diambil sesuai rasio fraud pada test set dengan ketentuan sedikitnya terdapat satu sampel fraud.
 
-KernelSHAP pada FFD, BERT, dan FedXGBllr dijalankan dengan 500 koalisi, yaitu 500 kombinasi fitur yang dievaluasi untuk mengestimasi nilai SHAP, tanpa seleksi fitur otomatis. Pada FedXGBllr, ensemble pohon dan jaringan CNN dijelaskan sebagai satu fungsi. Hal ini dilakukan karena CNN pada FedXGBllr mengandung fungsi aktivasi ReLU yang bersifat non-linear. Akibatnya, nilai SHAP model gabungan tidak dapat diperoleh hanya dengan menjumlahkan nilai SHAP setiap pohon secara berbobot.
+KernelSHAP pada FFD, FT-Transformer, dan FedXGBllr dijalankan dengan 500 koalisi, yaitu 500 kombinasi fitur yang dievaluasi untuk mengestimasi nilai SHAP, tanpa seleksi fitur otomatis. Pada FedXGBllr, ensemble pohon dan jaringan CNN dijelaskan sebagai satu fungsi. Hal ini dilakukan karena CNN pada FedXGBllr mengandung fungsi aktivasi ReLU yang bersifat non-linear. Akibatnya, nilai SHAP model gabungan tidak dapat diperoleh hanya dengan menjumlahkan nilai SHAP setiap pohon secara berbobot.
 
 Pengulangan KernelSHAP dengan dua seed koalisi, perhitungan ukuran kesepakatan antar client, pengujian berbasis enumerasi perfect matching, dan uji Wilcoxon dijalankan sesuai rancangan pada Subbab 3.3.5.
 
@@ -1625,7 +1656,7 @@ dataset menghasilkan pola performa yang berbeda.
     [SVM], [0,784], [0,743], [0,741],
     [GBM], [0,761], [0,726], [0,698],
     [FFD], [0,788], [0,816], [0,795],
-    [BERT], [0,774], [0,820], [0,809],
+    [FT-Transformer], [0,774], [0,820], [0,809],
     [FedXGBllr], [—], [0,783], [0,788],
     [XGBoost], [0,838], [—], [—],
   ),
@@ -1641,7 +1672,7 @@ dataset menghasilkan pola performa yang berbeda.
     [SVM], [0,144], [0,119], [0,085],
     [GBM], [0,161], [0,162], [0,137],
     [FFD], [0,159], [0,157], [0,159],
-    [BERT], [0,169], [0,166], [0,166],
+    [FT-Transformer], [0,169], [0,166], [0,166],
     [FedXGBllr], [—], [0,152], [0,148],
     [XGBoost], [0,157], [—], [—],
   ),
@@ -1657,14 +1688,14 @@ dataset menghasilkan pola performa yang berbeda.
     [SVM], [0,605], [0,577], [0,311],
     [GBM], [0,996], [0,996], [0,995],
     [FFD], [0,745], [0,647], [0,750],
-    [BERT], [0,830], [0,752], [0,884],
+    [FT-Transformer], [0,830], [0,752], [0,884],
     [FedXGBllr], [—], [0,995], [0,996],
     [XGBoost], [0,985], [—], [—],
   ),
   caption: [AUPRC test pada PaySim tanpa SMOTE],
 ) <tab-4-auprc-paysim>
 
-Arah perubahan performa dari kondisi terpusat ke kondisi federated berbeda antar model dan dataset. @tab-4-auprc-ulb, @tab-4-auprc-baf, dan @tab-4-auprc-paysim menyajikan hasil AUPRC pada dataset ULB, BAF, dan PaySim secara berurutan. Penurunan yang konsisten pada model deep learning hanya terjadi pada PaySim kondisi Non-IID, yaitu FFD dari 0,745 menjadi 0,647 dan BERT dari 0,830 menjadi 0,752, sedangkan pada kondisi IID keduanya justru meningkat. Sebaliknya, pada ULB, FFD dan BERT meningkat pada kedua kondisi federated, yaitu FFD dari 0,788 menjadi 0,795–0,816 dan BERT dari 0,774 menjadi 0,809–0,820. Pada dataset yang sama, model berbasis tree justru menurun. GBM turun dari 0,761 menjadi 0,698–0,726, sedangkan FedXGBllr mencapai 0,783–0,788 dibandingkan XGBoost terpusat sebesar 0,838. Adapun pada PaySim, kedua model berbasis tree bertahan pada 0,995–0,996. Pada BAF, perubahan FFD, BERT, dan kedua model berbasis tree tidak melebihi 0,01, kecuali GBM pada kondisi IID yang turun dari 0,161 menjadi 0,137. Selisih terbesar antara AUPRC model federated terbaik dan model terpusat terbaik terjadi pada ULB, yaitu 2,2% (0,820 dibandingkan 0,838). Maka dari itu, efek federated terhadap performa dapat dipahami bergantung pada interaksi beberapa variabel sekaligus, yakni model dan dataset yang digunakan serta kondisi partisinya.
+Arah perubahan performa dari kondisi terpusat ke kondisi federated berbeda antar model dan dataset. @tab-4-auprc-ulb, @tab-4-auprc-baf, dan @tab-4-auprc-paysim menyajikan hasil AUPRC pada dataset ULB, BAF, dan PaySim secara berurutan. Penurunan yang konsisten pada model deep learning hanya terjadi pada PaySim kondisi Non-IID, yaitu FFD dari 0,745 menjadi 0,647 dan FT-Transformer dari 0,830 menjadi 0,752, sedangkan pada kondisi IID keduanya justru meningkat. Sebaliknya, pada ULB, FFD dan FT-Transformer meningkat pada kedua kondisi federated, yaitu FFD dari 0,788 menjadi 0,795–0,816 dan FT-Transformer dari 0,774 menjadi 0,809–0,820. Pada dataset yang sama, model berbasis tree justru menurun. GBM turun dari 0,761 menjadi 0,698–0,726, sedangkan FedXGBllr mencapai 0,783–0,788 dibandingkan XGBoost terpusat sebesar 0,838. Adapun pada PaySim, kedua model berbasis tree bertahan pada 0,995–0,996. Pada BAF, perubahan FFD, FT-Transformer, dan kedua model berbasis tree tidak melebihi 0,01, kecuali GBM pada kondisi IID yang turun dari 0,161 menjadi 0,137. Selisih terbesar antara AUPRC model federated terbaik dan model terpusat terbaik terjadi pada ULB, yaitu 2,2% (0,820 dibandingkan 0,838). Maka dari itu, efek federated terhadap performa dapat dipahami bergantung pada interaksi beberapa variabel sekaligus, yakni model dan dataset yang digunakan serta kondisi partisinya.
 
 #figure(
   kind: table,
@@ -1675,7 +1706,7 @@ Arah perubahan performa dari kondisi terpusat ke kondisi federated berbeda antar
     [SVM], [0,878], [0,892], [0,892],
     [GBM], [0,851], [0,824], [0,770],
     [FFD], [0,865], [0,865], [0,865],
-    [BERT], [0,878], [0,878], [0,878],
+    [FT-Transformer], [0,878], [0,878], [0,878],
     [FedXGBllr], [—], [0,851], [0,878],
     [XGBoost], [0,892], [—], [—],
   ),
@@ -1691,7 +1722,7 @@ Arah perubahan performa dari kondisi terpusat ke kondisi federated berbeda antar
     [SVM], [0,524], [0,477], [0,404],
     [GBM], [0,563], [0,560], [0,519],
     [FFD], [0,544], [0,548], [0,551],
-    [BERT], [0,564], [0,569], [0,565],
+    [FT-Transformer], [0,564], [0,569], [0,565],
     [FedXGBllr], [—], [0,533], [0,538],
     [XGBoost], [0,545], [—], [—],
   ),
@@ -1707,7 +1738,7 @@ Arah perubahan performa dari kondisi terpusat ke kondisi federated berbeda antar
     [SVM], [0,932], [0,907], [0,571],
     [GBM], [0,999], [0,999], [0,996],
     [FFD], [0,945], [0,877], [0,957],
-    [BERT], [0,997], [0,994], [0,996],
+    [FT-Transformer], [0,997], [0,994], [0,996],
     [FedXGBllr], [—], [0,996], [0,996],
     [XGBoost], [0,996], [—], [—],
   ),
@@ -1741,24 +1772,24 @@ Paradigma tree ensemble aggregation pada model FedXGBllr menunjukkan performa ya
     [SVM], [0,743 (Non-IID)], [0,119 (Non-IID)], [0,632 (IID, SMOTE)],
     [Best-model selection], [GBM], [0,827 (Non-IID, SMOTE)], [0,162 (Non-IID)], [0,996 (Non-IID)],
     table.cell(rowspan: 2)[Accuracy-weighted FedAvg], [FFD], [0,819 (Non-IID, SMOTE)], [0,159 (IID)], [0,833 (IID, SMOTE)],
-    [BERT], [0,836 (IID, SMOTE)], [0,166 (IID)], [0,925 (IID, SMOTE)],
+    [FT-Transformer], [0,836 (IID, SMOTE)], [0,166 (IID)], [0,925 (IID, SMOTE)],
     [Tree ensemble aggregation], [FedXGBllr], [0,816 (IID, SMOTE)], [0,152 (Non-IID)], [0,996 (IID, SMOTE)],
   ),
   caption: [AUPRC test federated terbaik setiap model beserta kondisinya],
 ) <tab-4-best-fl>
 
 Paradigma agregasi accuracy-weighted FedAvg pada model deep learning, yaitu FFD dan
-BERT apabila dibandingkan dengan model FedXGBllr memiliki karakteristik yang
-berbeda. Model deep learning seperti FFD dan BERT menunjukkan performa AUPRC yang lebih baik
+FT-Transformer apabila dibandingkan dengan model FedXGBllr memiliki karakteristik yang
+berbeda. Model deep learning seperti FFD dan FT-Transformer menunjukkan performa AUPRC yang lebih baik
 daripada model FedXGBllr pada kondisi partisi data IID tanpa SMOTE di BAF dan ULB. Hal ini ditunjukkan oleh
-perolehan nilai 0,159 dan 0,166 oleh model FFD dan BERT dibandingkan nilai 0,148
+perolehan nilai 0,159 dan 0,166 oleh model FFD dan FT-Transformer dibandingkan nilai 0,148
 oleh model FedXGBllr pada dataset BAF kondisi partisi IID. Berbeda halnya pada
 kondisi partisi data Non-IID, penurunan performa yang cukup besar dialami oleh
-model deep learning dengan nilai 0,046 dan 0,049 pada model FFD dan BERT
+model deep learning dengan nilai 0,046 dan 0,049 pada model FFD dan FT-Transformer
 dibandingkan nilai 0,140 pada model FedXGBllr pada dataset BAF dengan kondisi
 partisi Non-IID dengan SMOTE. Hal yang serupa terjadi pada dataset PaySim dengan
 kondisi partisi Non-IID tanpa SMOTE di mana model deep learning memperoleh nilai 0,647 dan
-0,752 pada model FFD dan BERT dibandingkan nilai 0,995 pada model FedXGBllr. @tab-4-dl-fx merangkum AUPRC ketiga model pada seluruh kondisi federated beserta penurunan terbesar AUPRC dari kondisi IID ke Non-IID. Hasil
+0,752 pada model FFD dan FT-Transformer dibandingkan nilai 0,995 pada model FedXGBllr. @tab-4-dl-fx merangkum AUPRC ketiga model pada seluruh kondisi federated beserta penurunan terbesar AUPRC dari kondisi IID ke Non-IID. Hasil
 ini menunjukkan model deep learning yang pada kondisi tertentu dapat menghasilkan performa
 lebih baik daripada model FedXGBllr namun juga memiliki ketahanan yang buruk di
 kondisi lain terutama pada partisi Non-IID di mana FedXGBllr masih dapat
@@ -1771,19 +1802,19 @@ mempertahankan performanya.
     table.header([Dataset], [Model], [IID tanpa SMOTE], [IID SMOTE],
       [Non-IID tanpa SMOTE], [Non-IID SMOTE], [$Delta$ penurunan terbesar]),
     table.cell(rowspan: 3)[ULB], [FFD], [0,795], [0,804], [0,816], [0,819], [—],
-    [BERT], [0,809], [*0,836*], [0,820], [*0,815*], [−2,5%],
+    [FT-Transformer], [0,809], [*0,836*], [0,820], [*0,815*], [−2,5%],
     [FedXGBllr], [0,788], [*0,816*], [0,783], [*0,806*], [−1,3%],
     table.cell(rowspan: 3)[BAF], [FFD], [*0,159*], [—], [0,157], [*0,046*], [−71,3%],
-    [BERT], [*0,166*], [—], [0,166], [*0,049*], [−70,8%],
+    [FT-Transformer], [*0,166*], [—], [0,166], [*0,049*], [−70,8%],
     [FedXGBllr], [*0,148*], [—], [0,152], [*0,140*], [−5,1%],
     table.cell(rowspan: 3)[PaySim], [FFD], [0,750], [*0,833*], [0,647], [*0,663*], [−20,4%],
-    [BERT], [0,884], [*0,925*], [0,752], [*0,714*], [−22,8%],
+    [FT-Transformer], [0,884], [*0,925*], [0,752], [*0,714*], [−22,8%],
     [FedXGBllr], [0,996], [*0,996*], [0,995], [*0,995*], [−0,1%],
   ),
-  caption: [AUPRC test FFD, BERT, dan FedXGBllr pada setiap kondisi federated],
+  caption: [AUPRC test FFD, FT-Transformer, dan FedXGBllr pada setiap kondisi federated],
 ) <tab-4-dl-fx>
 
-Secara keseluruhan, performa antar paradigma agregasi bergantung pada karakteristik dataset, distribusi data, dan metrik penilaian yang digunakan. FedXGBllr dengan tree ensemble aggregation mengungguli LR dan SVM dengan FedAvg pada ketiga dataset. Pada BAF, FedXGBllr masih berada di bawah capaian terbaik GBM, FFD, dan BERT. Pada ULB, FedXGBllr berada di bawah GBM dan BERT, sedangkan dengan FFD hampir setara, yaitu 0,816 dan 0,819. Di sisi lain, FFD dan BERT dengan accuracy-weighted FedAvg memiliki ketahanan yang buruk terhadap partisi data Non-IID pada PaySim dan pada BAF dengan SMOTE, sedangkan FedXGBllr masih dapat mempertahankan performanya pada kondisi tersebut.
+Secara keseluruhan, performa antar paradigma agregasi bergantung pada karakteristik dataset, distribusi data, dan metrik penilaian yang digunakan. FedXGBllr dengan tree ensemble aggregation mengungguli LR dan SVM dengan FedAvg pada ketiga dataset. Pada BAF, FedXGBllr masih berada di bawah capaian terbaik GBM, FFD, dan FT-Transformer. Pada ULB, FedXGBllr berada di bawah GBM dan FT-Transformer, sedangkan dengan FFD hampir setara, yaitu 0,816 dan 0,819. Di sisi lain, FFD dan FT-Transformer dengan accuracy-weighted FedAvg memiliki ketahanan yang buruk terhadap partisi data Non-IID pada PaySim dan pada BAF dengan SMOTE, sedangkan FedXGBllr masih dapat mempertahankan performanya pada kondisi tersebut.
 
 === Analisis Performa pada Dataset BAF
 
@@ -1809,7 +1840,7 @@ hasil AUPRC pada dataset BAF yang sama sebagaimana disajikan pada @tab-4-baf-aup
     [FT-Transformer + CAR], [0,1602], [terpusat],
     [FT-Transformer], [0,1607], [terpusat],
     table.cell(rowspan: 7)[Penelitian ini],
-    [BERT], [*0,1663*], [federated, IID],
+    [FT-Transformer], [*0,1663*], [federated, IID],
     [GBM], [0,1620], [federated, Non-IID ($alpha$ = 0,5)],
     [FFD], [0,1592], [federated, IID],
     [FedXGBllr], [0,1515], [federated, Non-IID ($alpha$ = 0,5)],
@@ -1820,7 +1851,7 @@ hasil AUPRC pada dataset BAF yang sama sebagaimana disajikan pada @tab-4-baf-aup
   caption: [Perbandingan AUPRC test pada BAF Base],
 ) <tab-4-baf-auprc-bench>
 
-Nilai AUPRC pada dataset BAF terbaik penelitian ini dihasilkan oleh model BERT
+Nilai AUPRC pada dataset BAF terbaik penelitian ini dihasilkan oleh model FT-Transformer
 yaitu 0,169 pada kondisi terpusat dan 0,166 pada kondisi federated IID
 maupun Non-IID. Adapun pada dataset yang sama, #cite(<dong2026fcorr>, form: "prose")
 memperoleh nilai AUPRC 0,1607 dengan model FT-Transformer pada kondisi
@@ -1881,29 +1912,29 @@ Ringkasan kedua kolom tersebut disajikan pada @tab-4-iid-noniid.
     [SVM], [0,741], [0,743], [+0,2%],
     [GBM], [0,698], [0,726], [+4,0%],
     [FFD], [0,795], [0,816], [+2,5%],
-    [BERT], [0,809], [0,820], [+1,3%],
+    [FT-Transformer], [0,809], [0,820], [+1,3%],
     [FedXGBllr], [0,788], [0,783], [−0,6%],
     table.cell(rowspan: 6)[BAF],
     [LR], [0,144], [0,139], [−3,1%],
     [SVM], [0,085], [0,119], [+40,8%],
     [GBM], [0,137], [0,162], [+18,1%],
     [FFD], [0,159], [0,157], [−1,4%],
-    [BERT], [0,166], [0,166], [−0,4%],
+    [FT-Transformer], [0,166], [0,166], [−0,4%],
     [FedXGBllr], [0,148], [0,152], [+2,4%],
     table.cell(rowspan: 6)[PaySim],
     [LR], [0,612], [0,601], [−1,9%],
     [SVM], [0,311], [0,577], [+85,4%],
     [GBM], [0,995], [0,996], [+0,1%],
     [FFD], [0,750], [0,647], [−13,7%],
-    [BERT], [0,884], [0,752], [−14,9%],
+    [FT-Transformer], [0,884], [0,752], [−14,9%],
     [FedXGBllr], [0,996], [0,995], [−0,1%],
   ),
   caption: [Perbandingan AUPRC test kondisi IID dan Non-IID tanpa SMOTE],
 ) <tab-4-iid-noniid>
 
-Arah pengaruh heterogenitas distribusi data berbeda antar model dan dataset. SVM meningkat tajam pada kondisi Non-IID di BAF dan PaySim, yaitu sebesar 40,8% dan 85,4%, sedangkan GBM meningkat sebesar 4,0% pada ULB dan 18,1% pada BAF. Sebaliknya, LR menurun pada BAF dan PaySim sebesar 3,1% dan 1,9%. Pada ULB, perubahan LR, SVM, dan FedXGBllr tidak melebihi 0,6% sehingga tidak menunjukkan arah yang jelas. FedXGBllr relatif stabil pada ketiga dataset dengan perubahan terbesar berupa peningkatan 2,4% pada BAF. Adapun model deep learning menunjukkan arah yang mengikuti dataset. FFD dan BERT meningkat pada ULB sebesar 2,5% dan 1,3%, tetapi menurun pada BAF dan PaySim.
+Arah pengaruh heterogenitas distribusi data berbeda antar model dan dataset. SVM meningkat tajam pada kondisi Non-IID di BAF dan PaySim, yaitu sebesar 40,8% dan 85,4%, sedangkan GBM meningkat sebesar 4,0% pada ULB dan 18,1% pada BAF. Sebaliknya, LR menurun pada BAF dan PaySim sebesar 3,1% dan 1,9%. Pada ULB, perubahan LR, SVM, dan FedXGBllr tidak melebihi 0,6% sehingga tidak menunjukkan arah yang jelas. FedXGBllr relatif stabil pada ketiga dataset dengan perubahan terbesar berupa peningkatan 2,4% pada BAF. Adapun model deep learning menunjukkan arah yang mengikuti dataset. FFD dan FT-Transformer meningkat pada ULB sebesar 2,5% dan 1,3%, tetapi menurun pada BAF dan PaySim.
 
-Pengaruh paling besar terhadap performa AUPRC ditunjukkan pada dataset PaySim, yaitu peningkatan performa model SVM dari 0,311 dalam kondisi IID menjadi 0,577 dalam kondisi Non-IID. Sebaliknya, penurunan terbesar dialami BERT pada PaySim, yaitu dari 0,884 dalam kondisi IID menjadi 0,752 dalam kondisi Non-IID atau turun 14,9%, diikuti FFD pada dataset yang sama yang turun 13,7%. Maka dari itu, pengaruh heterogenitas distribusi data bergantung pada variabel lain dan tidak hanya dirinya sendiri. Arah dari pengaruh heterogenitas distribusi data dipengaruhi oleh model dan agregasi yang digunakan serta pola distribusi data tiap client.
+Pengaruh paling besar terhadap performa AUPRC ditunjukkan pada dataset PaySim, yaitu peningkatan performa model SVM dari 0,311 dalam kondisi IID menjadi 0,577 dalam kondisi Non-IID. Sebaliknya, penurunan terbesar dialami FT-Transformer pada PaySim, yaitu dari 0,884 dalam kondisi IID menjadi 0,752 dalam kondisi Non-IID atau turun 14,9%, diikuti FFD pada dataset yang sama yang turun 13,7%. Maka dari itu, pengaruh heterogenitas distribusi data bergantung pada variabel lain dan tidak hanya dirinya sendiri. Arah dari pengaruh heterogenitas distribusi data dipengaruhi oleh model dan agregasi yang digunakan serta pola distribusi data tiap client.
 
 === Pengaruh Penanganan Class Imbalance dengan SMOTE
 
@@ -1930,14 +1961,14 @@ SMOTE pada kondisi IID untuk dataset ULB dan PaySim.
     [SVM], [0,741], [0,734], [−1,0%],
     [GBM], [0,698], [0,811], [+16,3%],
     [FFD], [0,795], [0,804], [+1,1%],
-    [BERT], [0,809], [0,836], [+3,3%],
+    [FT-Transformer], [0,809], [0,836], [+3,3%],
     [FedXGBllr], [0,788], [0,816], [+3,6%],
     table.cell(rowspan: 6)[PaySim],
     [LR], [0,612], [0,656], [+7,1%],
     [SVM], [0,311], [0,632], [+103,2%],
     [GBM], [0,995], [0,996], [+0,1%],
     [FFD], [0,750], [0,833], [+11,1%],
-    [BERT], [0,884], [0,925], [+4,6%],
+    [FT-Transformer], [0,884], [0,925], [+4,6%],
     [FedXGBllr], [0,996], [0,996], [0,0%],
   ),
   caption: [Efek SMOTE terhadap AUPRC pada kondisi IID untuk dataset ULB dan PaySim],
@@ -1966,7 +1997,7 @@ kondisi Non-IID untuk dataset BAF dikelompokkan menurut paradigma agregasi.
     [SVM], [0,119], [0,081], [−31,9%],
     table.cell(rowspan: 2)[Accuracy-weighted FedAvg],
     [FFD], [0,157], [0,046], [−70,9%],
-    [BERT], [0,166], [0,049], [−70,7%],
+    [FT-Transformer], [0,166], [0,049], [−70,7%],
   ),
   caption: [Efek SMOTE terhadap AUPRC pada kondisi Non-IID untuk dataset BAF],
 ) <tab-4-baf-smote>
@@ -1975,7 +2006,7 @@ Model GBM dengan agregasi best-model selection tidak mengalami penurunan perform
 setelah SMOTE. Tree ensemble aggregation mengalami penurunan 7,3% yang
 merupakan penurunan terkecil di antara agregasi lainnya. Model-model parametrik LR
 dan SVM dengan agregasi FedAvg masing-masing mengalami penurunan 30,5% dan 31,9%.
-Adapun model deep learning FFD dan BERT dengan agregasi accuracy-weighted FedAvg
+Adapun model deep learning FFD dan FT-Transformer dengan agregasi accuracy-weighted FedAvg
 mengalami penurunan paling besar yaitu 70,9% dan 70,7%. Urutan efek negatif
 SMOTE terhadap kelompok agregasi ini sama apabila diukur dengan metrik
 Recall\@5%FPR sebagaimana pada @tab-4-baf-smote-rfpr. Hal ini menunjukkan bahwa
@@ -1994,7 +2025,7 @@ efek SMOTE juga bergantung pada agregasi model Federated Learning.
     [SVM], [0,477], [0,389], [−18,5%],
     table.cell(rowspan: 2)[Accuracy-weighted FedAvg],
     [FFD], [0,548], [0,256], [−53,2%],
-    [BERT], [0,569], [0,302], [−47,0%],
+    [FT-Transformer], [0,569], [0,302], [−47,0%],
   ),
   caption: [Efek SMOTE terhadap Recall\@5%FPR pada kondisi Non-IID untuk dataset BAF],
 ) <tab-4-baf-smote-rfpr>
@@ -2049,7 +2080,7 @@ peringkat tanpa bobot dan berbobot antar client untuk setiap model.
   caption: [Korelasi peringkat berbobot antar client],
 ) <fig-4-rq3-weighted>
 
-Model LR dan SVM memperoleh median korelasi peringkat berbobot sebesar 0,9845 dan 0,9895, diikuti GBM sebesar 0,9774. Adapun FFD, BERT, dan FedXGBllr memperoleh median sebesar 0,9665, 0,9588, dan 0,9704. Nilai tersebut menunjukkan bahwa secara umum urutan kepentingan fitur masih memiliki kesamaan yang tinggi antar client. Namun, median yang tinggi belum menggambarkan seluruh kondisi sebagaimana terlihat pada BERT yang memiliki rentang dari 0,7357 hingga 0,9950. Maka dari itu, karakteristik interpretabilitas perlu dilihat bersama dengan variasinya antar dataset dan kondisi partisi.
+Model LR dan SVM memperoleh median korelasi peringkat berbobot sebesar 0,9845 dan 0,9895, diikuti GBM sebesar 0,9774. Adapun FFD, FT-Transformer, dan FedXGBllr memperoleh median sebesar 0,9665, 0,9588, dan 0,9704. Nilai tersebut menunjukkan bahwa secara umum urutan kepentingan fitur masih memiliki kesamaan yang tinggi antar client. Namun, median yang tinggi belum menggambarkan seluruh kondisi sebagaimana terlihat pada FT-Transformer yang memiliki rentang dari 0,7357 hingga 0,9950. Maka dari itu, karakteristik interpretabilitas perlu dilihat bersama dengan variasinya antar dataset dan kondisi partisi.
 
 Kesamaan lima fitur terpenting menunjukkan pola yang searah pada kelompok LR,
 SVM, dan GBM. Rata-rata indeks Kuncheva mencapai 0,943 pada SVM, 0,911 pada LR,
@@ -2111,21 +2142,21 @@ Pengaruh tersebut paling konsisten ditemukan pada PaySim, di mana 11 dari 12 pas
     [SVM], [0,898], [0,990], [+0,092],
     [GBM], [0,991], [0,977], [−0,014],
     [FFD], [0,968], [0,961], [−0,007],
-    [BERT], [0,940], [0,886], [−0,054],
+    [FT-Transformer], [0,940], [0,886], [−0,054],
     [FedXGBllr], [0,977], [0,955], [−0,022],
     table.cell(rowspan: 6)[ULB],
     [LR], [0,997], [0,997], [0,000],
     [SVM], [0,999], [0,993], [−0,006],
     [GBM], [0,801], [0,825], [+0,024],
     [FFD], [0,994], [0,991], [−0,003],
-    [BERT], [0,982], [0,983], [+0,001],
+    [FT-Transformer], [0,982], [0,983], [+0,001],
     [FedXGBllr], [0,975], [0,970], [−0,005],
     table.cell(rowspan: 6)[PaySim],
     [LR], [0,970], [0,906], [−0,064],
     [SVM], [0,950], [0,943], [−0,007],
     [GBM], [0,979], [0,898], [−0,081],
     [FFD], [0,967], [0,886], [−0,081],
-    [BERT], [0,995], [0,963], [−0,032],
+    [FT-Transformer], [0,995], [0,963], [−0,032],
     [FedXGBllr], [0,948], [0,880], [−0,068],
   ),
   caption: [Korelasi peringkat berbobot antar client pada kondisi IID dan
@@ -2142,21 +2173,21 @@ Pengaruh tersebut paling konsisten ditemukan pada PaySim, di mana 11 dari 12 pas
     [SVM], [0,999], [0,999], [0,000],
     [GBM], [0,972], [0,987], [+0,015],
     [FFD], [0,995], [0,989], [−0,006],
-    [BERT], [0,959], [0,880], [−0,079],
+    [FT-Transformer], [0,959], [0,880], [−0,079],
     [FedXGBllr], [0,970], [0,976], [+0,006],
     table.cell(rowspan: 6)[PaySim],
     [LR], [0,925], [0,947], [+0,022],
     [SVM], [0,991], [0,901], [−0,090],
     [GBM], [0,996], [0,943], [−0,053],
     [FFD], [0,932], [0,883], [−0,049],
-    [BERT], [0,977], [0,935], [−0,042],
+    [FT-Transformer], [0,977], [0,935], [−0,042],
     [FedXGBllr], [0,980], [0,891], [−0,089],
   ),
   caption: [Korelasi peringkat berbobot antar client pada kondisi IID dan
   Non-IID dengan SMOTE],
 ) <tab-4-rq3-noniid-smote>
 
-Penurunan terbesar berada pada kisaran 0,08–0,09 dan tersebar pada beberapa model. SVM dan FedXGBllr di PaySim dengan SMOTE menurun sebesar 0,090 dan 0,089, sedangkan FFD dan GBM di PaySim tanpa SMOTE masing-masing menurun sebesar 0,081. BERT menurun pada empat dari lima pasangan, dengan penurunan terbesar sebesar 0,079 di ULB dengan SMOTE. Secara rata-rata, penurunan pada model dengan explainer deterministik lebih kecil. Rata-rata penurunan pada LR, SVM, dan GBM sebesar 0,011 dengan penurunan pada 9 dari 15 pasangan, dibandingkan 0,035 dengan penurunan pada 13 dari 15 pasangan pada FFD, BERT, dan FedXGBllr. Kenaikan terbesar justru terjadi pada SVM di BAF tanpa SMOTE, yaitu dari 0,898 menjadi 0,990. Hasil ini menunjukkan bahwa sensitivitas interpretasi terhadap heterogenitas data berbeda antar model, termasuk di antara model yang menggunakan metode SHAP yang sama.
+Penurunan terbesar berada pada kisaran 0,08–0,09 dan tersebar pada beberapa model. SVM dan FedXGBllr di PaySim dengan SMOTE menurun sebesar 0,090 dan 0,089, sedangkan FFD dan GBM di PaySim tanpa SMOTE masing-masing menurun sebesar 0,081. FT-Transformer menurun pada empat dari lima pasangan, dengan penurunan terbesar sebesar 0,079 di ULB dengan SMOTE. Secara rata-rata, penurunan pada model dengan explainer deterministik lebih kecil. Rata-rata penurunan pada LR, SVM, dan GBM sebesar 0,011 dengan penurunan pada 9 dari 15 pasangan, dibandingkan 0,035 dengan penurunan pada 13 dari 15 pasangan pada FFD, FT-Transformer, dan FedXGBllr. Kenaikan terbesar justru terjadi pada SVM di BAF tanpa SMOTE, yaitu dari 0,898 menjadi 0,990. Hasil ini menunjukkan bahwa sensitivitas interpretasi terhadap heterogenitas data berbeda antar model, termasuk di antara model yang menggunakan metode SHAP yang sama.
 
 Perubahan tersebut tidak selalu searah dengan perubahan performa deteksi. Pada
 PaySim tanpa SMOTE, AUPRC FedXGBllr tetap sekitar 0,996 pada kondisi IID maupun
@@ -2168,9 +2199,9 @@ menunjukkan bahwa penjelasan terhadap model yang sama menjadi lebih berbeda anta
 client ketika background lokal berasal dari partisi Non-IID, meskipun model global
 yang dijelaskan juga berbeda antar kedua kondisi.
 
-Pengaruh Non-IID juga terlihat pada kesamaan lima fitur terpenting. Indeks Kuncheva menurun dari kondisi IID ke Non-IID pada 19 dari 30 pasangan, meningkat pada 4 pasangan, dan tidak berubah pada 7 pasangan, dengan rata-rata penurunan sebesar 0,085. Sebagaimana pada korelasi peringkat berbobot, penurunan paling konsisten terjadi pada PaySim, yaitu pada 9 dari 12 pasangan dengan rata-rata penurunan sebesar 0,101. Penurunan terbesar terjadi pada FedXGBllr di BAF tanpa SMOTE, yaitu dari 1,000 menjadi 0,648, diikuti BERT di ULB dengan SMOTE dari 0,904 menjadi 0,568. Pada GBM di ULB tanpa SMOTE, nilainya juga menurun dari 0,688 menjadi 0,544. Sebaliknya, SVM di ULB tanpa SMOTE meningkat dari 0,856 menjadi 1,000, sedangkan LR di ULB tetap memiliki indeks Kuncheva 1,000 pada kedua kondisi.
+Pengaruh Non-IID juga terlihat pada kesamaan lima fitur terpenting. Indeks Kuncheva menurun dari kondisi IID ke Non-IID pada 19 dari 30 pasangan, meningkat pada 4 pasangan, dan tidak berubah pada 7 pasangan, dengan rata-rata penurunan sebesar 0,085. Sebagaimana pada korelasi peringkat berbobot, penurunan paling konsisten terjadi pada PaySim, yaitu pada 9 dari 12 pasangan dengan rata-rata penurunan sebesar 0,101. Penurunan terbesar terjadi pada FedXGBllr di BAF tanpa SMOTE, yaitu dari 1,000 menjadi 0,648, diikuti FT-Transformer di ULB dengan SMOTE dari 0,904 menjadi 0,568. Pada GBM di ULB tanpa SMOTE, nilainya juga menurun dari 0,688 menjadi 0,544. Sebaliknya, SVM di ULB tanpa SMOTE meningkat dari 0,856 menjadi 1,000, sedangkan LR di ULB tetap memiliki indeks Kuncheva 1,000 pada kedua kondisi.
 
-Sejalan dengan korelasi peringkat berbobot, rata-rata penurunan indeks Kuncheva pada FFD, BERT, dan FedXGBllr sebesar 0,123 jauh lebih besar daripada LR, SVM, dan GBM sebesar 0,047. Penurunan terbesar dialami BERT dengan rata-rata 0,187, diikuti FedXGBllr sebesar 0,103 dan FFD sebesar 0,080. Meskipun demikian, heterogenitas tidak selalu mengubah himpunan lima fitur terpenting karena 7 dari 30 pasangan tidak berubah dan 4 pasangan justru meningkat. Indeks Kuncheva pada setiap model dan kondisi disajikan pada @tab-4-rq3-kuncheva-noniid dan @tab-4-rq3-kuncheva-noniid-smote.
+Sejalan dengan korelasi peringkat berbobot, rata-rata penurunan indeks Kuncheva pada FFD, FT-Transformer, dan FedXGBllr sebesar 0,123 jauh lebih besar daripada LR, SVM, dan GBM sebesar 0,047. Penurunan terbesar dialami FT-Transformer dengan rata-rata 0,187, diikuti FedXGBllr sebesar 0,103 dan FFD sebesar 0,080. Meskipun demikian, heterogenitas tidak selalu mengubah himpunan lima fitur terpenting karena 7 dari 30 pasangan tidak berubah dan 4 pasangan justru meningkat. Indeks Kuncheva pada setiap model dan kondisi disajikan pada @tab-4-rq3-kuncheva-noniid dan @tab-4-rq3-kuncheva-noniid-smote.
 
 #figure(
   kind: table,
@@ -2182,21 +2213,21 @@ Sejalan dengan korelasi peringkat berbobot, rata-rata penurunan indeks Kuncheva 
     [SVM], [0,912], [0,868], [−0,044],
     [GBM], [0,868], [0,824], [−0,044],
     [FFD], [0,824], [0,824], [0,000],
-    [BERT], [0,648], [0,582], [−0,066],
+    [FT-Transformer], [0,648], [0,582], [−0,066],
     [FedXGBllr], [1,000], [0,648], [−0,352],
     table.cell(rowspan: 6)[ULB],
     [LR], [1,000], [1,000], [0,000],
     [SVM], [0,856], [1,000], [+0,144],
     [GBM], [0,688], [0,544], [−0,144],
     [FFD], [1,000], [0,856], [−0,144],
-    [BERT], [1,000], [0,808], [−0,192],
+    [FT-Transformer], [1,000], [0,808], [−0,192],
     [FedXGBllr], [1,000], [1,000], [0,000],
     table.cell(rowspan: 6)[PaySim],
     [LR], [0,740], [0,773], [+0,033],
     [SVM], [1,000], [0,870], [−0,130],
     [GBM], [1,000], [0,773], [−0,227],
     [FFD], [1,000], [0,773], [−0,227],
-    [BERT], [1,000], [0,789], [−0,211],
+    [FT-Transformer], [1,000], [0,789], [−0,211],
     [FedXGBllr], [0,805], [0,675], [−0,130],
   ),
   caption: [Indeks Kuncheva antar client pada kondisi IID dan Non-IID
@@ -2213,14 +2244,14 @@ Sejalan dengan korelasi peringkat berbobot, rata-rata penurunan indeks Kuncheva 
     [SVM], [1,000], [1,000], [0,000],
     [GBM], [0,832], [0,904], [+0,072],
     [FFD], [1,000], [0,904], [−0,096],
-    [BERT], [0,904], [0,568], [−0,336],
+    [FT-Transformer], [0,904], [0,568], [−0,336],
     [FedXGBllr], [0,760], [0,760], [0,000],
     table.cell(rowspan: 6)[PaySim],
     [LR], [0,870], [0,773], [−0,097],
     [SVM], [1,000], [0,870], [−0,130],
     [GBM], [0,870], [0,870], [0,000],
     [FFD], [0,805], [0,870], [+0,065],
-    [BERT], [1,000], [0,870], [−0,130],
+    [FT-Transformer], [1,000], [0,870], [−0,130],
     [FedXGBllr], [0,805], [0,773], [−0,032],
   ),
   caption: [Indeks Kuncheva antar client pada kondisi IID dan Non-IID
@@ -2262,7 +2293,7 @@ menempatkan indikator missing riwayat alamat pada peringkat pertama.
 Hasil ini menunjukkan bahwa SMOTE dapat meningkatkan kesamaan interpretasi dengan
 membentuk kesepakatan terhadap kelompok fitur yang berbeda.
 
-Namun, pengaruh positif terhadap konsistensi tidak ditemukan pada seluruh model. Pada PaySim kondisi Non-IID, korelasi LR dan GBM meningkat setelah SMOTE, yaitu dari 0,906 menjadi 0,947 dan dari 0,898 menjadi 0,943. Sebaliknya, korelasi SVM dan BERT menurun dari 0,943 menjadi 0,901 dan dari 0,963 menjadi 0,935, sedangkan FFD dan FedXGBllr berubah kurang dari 0,02. Dengan demikian, pengaruh SMOTE terhadap interpretasi bergantung pada interaksinya dengan model dan distribusi data sebagaimana pengaruhnya terhadap performa prediksi.
+Namun, pengaruh positif terhadap konsistensi tidak ditemukan pada seluruh model. Pada PaySim kondisi Non-IID, korelasi LR dan GBM meningkat setelah SMOTE, yaitu dari 0,906 menjadi 0,947 dan dari 0,898 menjadi 0,943. Sebaliknya, korelasi SVM dan FT-Transformer menurun dari 0,943 menjadi 0,901 dan dari 0,963 menjadi 0,935, sedangkan FFD dan FedXGBllr berubah kurang dari 0,02. Dengan demikian, pengaruh SMOTE terhadap interpretasi bergantung pada interaksinya dengan model dan distribusi data sebagaimana pengaruhnya terhadap performa prediksi.
 
 Peningkatan konsistensi juga belum tentu menunjukkan peningkatan kualitas
 deteksi. Pada LR di BAF kondisi Non-IID, indeks Kuncheva meningkat dari 0,868
@@ -2276,7 +2307,7 @@ dengan salah satu komponen tersebut.
 
 Konsistensi interpretasi antar client perlu dibedakan dari konsistensi pengukuran
 SHAP itu sendiri. LR, SVM, dan GBM menghasilkan nilai SHAP yang sama ketika
-perhitungan diulang dengan input tetap. Adapun FFD, BERT, dan FedXGBllr
+perhitungan diulang dengan input tetap. Adapun FFD, FT-Transformer, dan FedXGBllr
 menggunakan KernelSHAP tersampel sehingga perbedaan hasil dapat berasal dari
 distribusi data antar client maupun variasi sampling. Pengulangan dua seed pada
 client yang sama digunakan untuk mengukur besarnya variasi pengukuran tersebut.
@@ -2289,7 +2320,7 @@ client yang sama digunakan untuk mengukur besarnya variasi pengukuran tersebut.
       [Median kesepakatan antar client (Spearman)],
       [Konfigurasi dengan perbedaan terdeteksi]),
     [FFD], [0,9995], [0,9705], [11 dari 11],
-    [BERT], [0,9992], [0,9581], [11 dari 11],
+    [FT-Transformer], [0,9992], [0,9581], [11 dari 11],
     [FedXGBllr], [0,9901], [0,9477], [8 dari 11],
   ),
   caption: [Kesepakatan pengulangan dan kesepakatan antar client pada KernelSHAP
@@ -2332,15 +2363,15 @@ interpretasi lintas pengulangan training.
 Berdasarkan hasil pengujian dan analisis yang telah dilakukan, diperoleh
 kesimpulan sebagai berikut:
 
-+ Perbandingan performa menunjukkan bahwa FedXGBllr belum menghasilkan keunggulan yang berlaku pada seluruh dataset dan kondisi pengujian. Pada PaySim, FedXGBllr memperoleh AUPRC sekitar 0,996 yang relatif bertahan pada kondisi IID maupun Non-IID dan sebanding dengan GBM. Apabila dibandingkan berdasarkan capaian AUPRC terbaik setiap model dalam kondisi federated, FedXGBllr melampaui LR dan SVM pada ketiga dataset. Namun, pada BAF, AUPRC terbaik FedXGBllr sebesar 0,152 masih berada di bawah GBM sebesar 0,162, FFD sebesar 0,159, dan BERT sebesar 0,166. Pada ULB, FedXGBllr berada di bawah GBM dan BERT, sedangkan dengan FFD hampir setara, yaitu 0,816 dan 0,819. Dengan demikian, FedXGBllr menunjukkan kemampuan deteksi yang kompetitif dan ketahanan pada sejumlah kondisi heterogen, sedangkan model deep learning dapat memberikan performa lebih tinggi pada kondisi tertentu. Pemilihan model perlu mempertimbangkan karakteristik dataset dan kondisi distribusi data karena tidak terdapat satu model yang selalu memberikan performa terbaik.
++ Perbandingan performa menunjukkan bahwa FedXGBllr belum menghasilkan keunggulan yang berlaku pada seluruh dataset dan kondisi pengujian. Pada PaySim, FedXGBllr memperoleh AUPRC sekitar 0,996 yang relatif bertahan pada kondisi IID maupun Non-IID dan sebanding dengan GBM. Apabila dibandingkan berdasarkan capaian AUPRC terbaik setiap model dalam kondisi federated, FedXGBllr melampaui LR dan SVM pada ketiga dataset. Namun, pada BAF, AUPRC terbaik FedXGBllr sebesar 0,152 masih berada di bawah GBM sebesar 0,162, FFD sebesar 0,159, dan FT-Transformer sebesar 0,166. Pada ULB, FedXGBllr berada di bawah GBM dan FT-Transformer, sedangkan dengan FFD hampir setara, yaitu 0,816 dan 0,819. Dengan demikian, FedXGBllr menunjukkan kemampuan deteksi yang kompetitif dan ketahanan pada sejumlah kondisi heterogen, sedangkan model deep learning dapat memberikan performa lebih tinggi pada kondisi tertentu. Pemilihan model perlu mempertimbangkan karakteristik dataset dan kondisi distribusi data karena tidak terdapat satu model yang selalu memberikan performa terbaik.
 + Heterogenitas distribusi data dan penanganan class imbalance dengan SMOTE
   memberikan pengaruh yang bergantung pada interaksi antara model, distribusi
   data setiap client, dan paradigma agregasi. Kondisi Non-IID tidak selalu
   menurunkan performa. Pada PaySim tanpa SMOTE, AUPRC SVM meningkat dari 0,311
-  menjadi 0,577, sedangkan BERT menurun dari 0,884 menjadi 0,752. Penerapan
+  menjadi 0,577, sedangkan FT-Transformer menurun dari 0,884 menjadi 0,752. Penerapan
   SMOTE pada kondisi IID umumnya meningkatkan atau mempertahankan performa pada
   ULB dan PaySim, tetapi manfaat tersebut tidak berlaku pada seluruh kondisi
-  Non-IID. Pada BAF kondisi Non-IID, SMOTE menurunkan AUPRC FFD dan BERT
+  Non-IID. Pada BAF kondisi Non-IID, SMOTE menurunkan AUPRC FFD dan FT-Transformer
   masing-masing sebesar 70,9% dan 70,7%, sedangkan FedXGBllr mengalami
   penurunan sebesar 7,3% dan GBM relatif tidak berubah. Hasil tersebut
   menunjukkan bahwa penambahan sampel sintetis belum menjamin peningkatan
@@ -2355,7 +2386,7 @@ kesimpulan sebagai berikut:
   peringkat berbobot antar client menurun dari IID ke Non-IID pada 22 dari 30
   pasangan yang dibandingkan, dengan rata-rata penurunan sebesar 0,023 dan
   nilai p sebesar 0,0017. Penurunan tersebut terutama terjadi pada PaySim,
-  yaitu pada 11 dari 12 pasangan, dan lebih besar pada FFD, BERT, dan FedXGBllr
+  yaitu pada 11 dari 12 pasangan, dan lebih besar pada FFD, FT-Transformer, dan FedXGBllr
   dengan rata-rata 0,035 dibandingkan LR, SVM, dan GBM dengan rata-rata 0,011.
   Pada PaySim tanpa SMOTE, korelasi FedXGBllr menurun dari 0,948 menjadi
   0,880 meskipun AUPRC tetap sekitar 0,996. Selain itu, SMOTE dapat
@@ -2380,7 +2411,7 @@ beberapa saran untuk pengembangan penelitian selanjutnya sebagai berikut.
   mewakili variasi training model.
 
 + Pengaruh paradigma agregasi perlu diuji secara terpisah dari arsitektur model
-  melalui studi ablasi pada model yang sama. Pada FFD dan BERT, pembobotan
+  melalui studi ablasi pada model yang sama. Pada FFD dan FT-Transformer, pembobotan
   berdasarkan ukuran data dapat dibandingkan dengan pembobotan yang turut
   menggunakan AUPRC lokal. Ukuran data sebelum dan sesudah SMOTE juga perlu
   dibandingkan sebagai dasar pembobotan. Pengujian ini dapat memperjelas

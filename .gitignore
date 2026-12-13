@@ -134,3 +134,8 @@ buku/_drafts/
 
 # v2 re-runs (v2/PLAN-svm.md): outputs only; reports live in v2/reports/ (tracked).
 v2/results/
+
+# Slide-only images for the sidang deck (analysis/figures/_common.SLIDE_FIGS); not thesis source.
+/slide_figs/
+# Test files not yet meant for the repo. Already-tracked files under tests/ stay tracked.
+/tests/

@@ -1,0 +1,146 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<link rel="stylesheet" href="page.css">
+<div class="m10" data-read lang="en">
+<header class="m10-head" id="top">
+  <h1 id="title">Ten-Seed Means vs Book</h1>
+  <p class="m10-lead">BAB 4 and the Kesimpulan print seed 42. Averaged over ten seeds, <b data-draw="nBroad" data-source="claimGroups" data-field="broad" data-row="0">—</b> of the <b data-draw="nTested" data-source="claimGroups" data-field="tested" data-row="0">—</b> claims with a yes/no test hold in at least 80% of the seeds, <b data-draw="nMixed" data-source="claimGroups" data-field="mixed" data-row="0">—</b> are mixed, and <b data-draw="nRare" data-source="claimGroups" data-field="rare" data-row="0">—</b> hold in 30% of the seeds or fewer.</p>
+  <p class="m10-sub" id="svm-v2">Federated SVM uses its corrected v2 runs (11 December 2026), which stop the round-to-round looping. Every other model is unchanged. The book column still shows what BAB 4 prints, which for SVM is the old v1 value.</p>
+  <p class="m10-note" id="provisional" hidden>Seed 7's RQ3 is one cell short: its BAF FT-Transformer Non-IID SMOTE cell is still being redone, so that cell, and the claims that use it, use nine seeds until the new result arrives.</p>
+</header>
+
+<nav class="m10-nav" aria-label="Sections">
+  <a href="#claims">Claims</a><a href="#tables">Book tables</a><a href="#moves">Biggest moves</a><a href="#best">Best federated cell</a><a href="#ranking">BAF ranking</a><a href="#features">Top features</a><a href="#notes">Method</a>
+</nav>
+
+<section class="m10-sec" id="claims">
+  <h2>Claims in the abstract, the Kesimpulan and §4.2.2</h2>
+  <p class="m10-sub">Each claim tested in every seed. Squares run seed 1 to 7, then 42, 123 and 2024; filled means the claim holds in that seed, and the outlined square is seed 42, the book's seed. Select a row to see each seed's value.</p>
+  <div class="m10-key" aria-label="Key">
+    <span><i class="m10-chip m10-broad"></i>Holds in ≥ 80% of seeds</span>
+    <span><i class="m10-chip m10-mixed"></i>Mixed</span>
+    <span><i class="m10-chip m10-rare"></i>Holds in ≤ 30%</span>
+    <span><i class="m10-chip m10-value"></i>A number, no yes/no test</span>
+  </div>
+  <div class="m10-scroll">
+    <table class="m10-table m10-claims" data-source="claims" data-row-key="id">
+      <thead><tr><th data-field="id">Id</th><th data-field="text">Claim</th><th data-field="book">Book</th><th data-field="mean">Mean of 10 seeds</th><th>Seeds where it holds</th></tr></thead>
+      <tbody data-draw="claims"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="m10-sec" id="tables">
+  <h2>Every BAB 4 table, as a ten-seed mean</h2>
+  <p class="m10-sub">The big number is the mean of ten seeds, rounded as the book rounds. Below it is the book's value. The strip shows the ten seeds from lowest to highest, with the book's value as the dark diamond and the mean as a tick. A % change is the change between the two mean values, as the book computes it from its own table. Point at a cell for each seed's value.</p>
+  <div class="m10-controls">
+    <label for="m10-table">Table</label>
+    <select class="dash-select" id="m10-table" aria-label="Book table">
+      <option value="tab-4-auprc-ulb">AUPRC test pada ULB tanpa SMOTE</option>
+      <option value="tab-4-auprc-baf">AUPRC test pada BAF tanpa SMOTE</option>
+      <option value="tab-4-auprc-paysim">AUPRC test pada PaySim tanpa SMOTE</option>
+      <option value="tab-4-rfpr-ulb">Recall@5%FPR test pada ULB tanpa SMOTE</option>
+      <option value="tab-4-rfpr-baf">Recall@5%FPR test pada BAF tanpa SMOTE</option>
+      <option value="tab-4-rfpr-paysim">Recall@5%FPR test pada PaySim tanpa SMOTE</option>
+      <option value="tab-4-dl-fx">AUPRC test FFD, FT-Transformer, dan FedXGBllr pada setiap kondisi federated</option>
+      <option value="tab-4-iid-noniid">Perbandingan AUPRC test kondisi IID dan Non-IID tanpa SMOTE</option>
+      <option value="tab-4-iid-smote">Efek SMOTE terhadap AUPRC pada kondisi IID untuk dataset ULB dan PaySim</option>
+      <option value="tab-4-baf-smote">Efek SMOTE terhadap AUPRC pada kondisi Non-IID untuk dataset BAF</option>
+      <option value="tab-4-baf-smote-rfpr">Efek SMOTE terhadap Recall@5%FPR pada kondisi Non-IID untuk dataset BAF</option>
+      <option value="tab-4-rq3-kuncheva">Rata-rata indeks Kuncheva dan Jaccard@5 lima fitur terpenting per dataset</option>
+      <option value="tab-4-rq3-noniid">Korelasi peringkat berbobot antar client, IID dan Non-IID tanpa SMOTE</option>
+      <option value="tab-4-rq3-noniid-smote">Korelasi peringkat berbobot antar client, IID dan Non-IID dengan SMOTE</option>
+      <option value="tab-4-rq3-kuncheva-noniid">Indeks Kuncheva antar client, IID dan Non-IID tanpa SMOTE</option>
+      <option value="tab-4-rq3-kuncheva-noniid-smote">Indeks Kuncheva antar client, IID dan Non-IID dengan SMOTE</option>
+      <option value="tab-4-rq3-smote">Perubahan konsistensi setelah SMOTE pada beberapa konfigurasi Non-IID</option>
+      <option value="tab-4-rq3-seeds">Kesepakatan pengulangan dan antar client pada KernelSHAP tersampel</option>
+    </select>
+    <button type="button" class="m10-btn" id="m10-prev" aria-label="Previous table">‹</button>
+    <button type="button" class="m10-btn" id="m10-next" aria-label="Next table">›</button>
+  </div>
+  <div class="m10-key" aria-label="Cell key">
+    <span><i class="m10-swatch m10-flip"></i>The mean changes direction from the book</span>
+    <span><i class="m10-swatch m10-far"></i>Book value 2 SD or more from the mean</span>
+  </div>
+  <div class="m10-tablebox" data-draw="booktable" data-source="cells"></div>
+</section>
+
+<section class="m10-sec" id="moves">
+  <h2>Where the book's numbers move most</h2>
+  <h3>Changes that reverse direction on average</h3>
+  <p class="m10-sub">A % change or RQ3 Δ whose sign on the ten-seed mean differs from the book's.</p>
+  <div class="m10-scroll">
+    <table class="m10-table" data-source="cells" data-row-key="id">
+      <thead><tr><th>Table</th><th data-field="row">Row</th><th data-field="col">Column</th><th data-field="book_txt">Book</th><th data-field="mean_txt">Mean</th><th>Seeds with the book's sign</th></tr></thead>
+      <tbody data-draw="flips"></tbody>
+    </table>
+  </div>
+  <h3>% changes whose size moves most</h3>
+  <p class="m10-sub">The ten largest gaps, in percentage points, between the book's % change and the change between the mean values, among those that keep their direction.</p>
+  <div class="m10-scroll">
+    <table class="m10-table" data-source="cells" data-row-key="id">
+      <thead><tr><th>Table</th><th data-field="row">Row</th><th data-field="book_txt">Book</th><th data-field="mean_txt">Mean</th><th data-field="range_txt">Range over seeds</th><th>Seeds with the book's sign</th></tr></thead>
+      <tbody data-draw="sizes"></tbody>
+    </table>
+  </div>
+  <h3>Values 2 SD or more from the mean</h3>
+  <p class="m10-sub">Where the book's value would rank among the ten seeds: 1 is the highest, 10 the lowest. For federated SVM the book's v1 value is not one of the ten, so it can rank 11.</p>
+  <div class="m10-scroll">
+    <table class="m10-table" data-source="cells" data-row-key="id">
+      <thead><tr><th>Table</th><th data-field="row">Row</th><th data-field="col">Column</th><th data-field="book_txt">Book</th><th data-field="mean_txt">Mean</th><th data-field="sd_txt">SD</th><th>Book rank</th></tr></thead>
+      <tbody data-draw="far"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="m10-sec" id="best">
+  <h2>Best federated cell per model</h2>
+  <p class="m10-sub">The book's table of each model's best federated AUPRC and the condition it comes from, next to the best cell of the mean table, and the number of seeds whose best cell is the book's.</p>
+  <div class="m10-scroll">
+    <table class="m10-table" data-source="best" data-row-key="id">
+      <thead><tr><th data-field="dataset">Dataset</th><th data-field="model">Model</th><th data-field="book_txt">Book</th><th data-field="mean_txt">Mean table</th><th>Seeds with the book's cell</th></tr></thead>
+      <tbody data-draw="best"></tbody>
+    </table>
+  </div>
+  <h3>Largest IID to Non-IID drop for FFD, FT-Transformer and FedXGBllr</h3>
+  <p class="m10-sub">The last column of the book's per-condition table: the larger drop of the two SMOTE arms, or a dash when neither drops.</p>
+  <div class="m10-scroll">
+    <table class="m10-table" data-source="best" data-row-key="id">
+      <thead><tr><th data-field="dataset">Dataset</th><th data-field="model">Model</th><th data-field="book_txt">Book</th><th data-field="mean_txt">Mean table</th><th>Per seed (1–7, 42, 123, 2024)</th></tr></thead>
+      <tbody data-draw="drops"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="m10-sec" id="ranking">
+  <h2>BAF ranking by best federated AUPRC</h2>
+  <p class="m10-sub">The order of the six models in the book's BAF comparison table, per seed. <b data-draw="rankSame" data-source="rankStats" data-field="same" data-row="0">—</b> of 10 seeds give the book's full order, and FT-Transformer is first in <b data-draw="rankTop" data-source="rankStats" data-field="ft_top" data-row="0">—</b>.</p>
+  <div class="m10-scroll">
+    <table class="m10-table" data-source="ranking" data-row-key="seed">
+      <thead><tr><th data-field="seed">Seed</th><th data-field="order">Order, best first</th><th data-field="same_as_book">Same as book</th></tr></thead>
+      <tbody data-draw="ranking"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="m10-sec" id="features">
+  <h2>Top features</h2>
+  <p class="m10-sub">The book lists the five features that most often sit in a model's top five by mean |SHAP|. Here, how many seeds put each feature in that list.</p>
+  <div class="m10-feat" data-draw="features" data-source="features"></div>
+</section>
+
+<section class="m10-sec" id="notes">
+  <details>
+    <summary>How the numbers are made</summary>
+    <ul class="m10-notes">
+      <li>The book is seed 42, with SVM as first run (v1): <code>analysis/book_numbers.py --seed 42 --check</code> finds no cell that differs from <code>buku/content.typ</code>, and every book claim above was rebuilt from that seed-42 record and matched to the book's text before anything else ran.</li>
+      <li>The mean tables apply the book's own recipe to the mean values: AUPRC and Recall@5%FPR to three decimals half-up, a % change from the two unrounded means, an RQ3 Δ from the two rounded means, and a "best federated cell" as the best cell of the mean table.</li>
+      <li>Seeds: 1–7, 42, 123 and 2024, 960 valid runs. The seven BAF runs that lost clients on gbit, and the RQ3 cells built from them, were redone before this page was made. Federated SVM's 110 runs are v2: a decaying step size, chosen per cell on seed 42's validation AUPRC. Each was recomputed outside Flower with identical weights, which rules out lost clients.</li>
+      <li>Some claims needed a threshold. "Mostly raises or keeps" (SMOTE under IID) holds when at least 11 of the 12 models change by −1,0% or more. "About 70%" (FFD and FT-Transformer on BAF) holds when both lose at least 50%. "About level" (FedXGBllr and FFD on ULB) holds when the rounded values are within 0,005. "GBM about unchanged" holds when it moves less than 0,05%. The Wilcoxon claim holds when the one-sided p is below 0,05, as in <code>analysis/rq3_wilcoxon.py</code>.</li>
+      <li>Not covered: the calibration-slope table, the ULB feature table and the prose of §4.1.3 and §4.2.3, which quote seed-42 logs (client weights per round) that have no ten-seed counterpart.</li>
+      <li>Code: <code>analysis/seeds/mean10.py</code>, which imports <code>analysis/book_numbers.py</code>, run by <code>v2/experiments/pages_svm_v2.py</code>. Sources shows both.</li>
+    </ul>
+  </details>
+</section>
+</div>
+<script src="page.js"></script>
