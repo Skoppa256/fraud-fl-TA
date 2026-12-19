@@ -110,7 +110,7 @@
 // template — no `cfg` wrapper needed. Use them directly in your content.
 //=============================================================================
 
-#import "template.typ": thesis, lampiran
+#import "template.typ": thesis, lampiran, biografi
 
 #show: thesis.with(
   author: author,
@@ -326,6 +326,6 @@ Penelitian dan penulisan Tugas Akhir ini menggunakan Claude (Anthropic) melalui 
 // BIOGRAFI PENULIS
 //=============================================================================
 
-#heading("BIOGRAFI PENULIS", numbering: none)
-
-// Body intentionally left empty — title only, per the author (2026-10-05).
+#biografi("resources/foto-penulis.jpg")[
+  Amadeo Yesa, lahir di Surabaya, 25 Juni 2005, merupakan mahasiswa Departemen Teknik Informatika, Fakultas Teknologi Elektro dan Informatika Cerdas, Institut Teknologi Sepuluh Nopember, dengan NRP 5025231160. Penulis memiliki minat pada bidang machine learning, khususnya Federated Learning dan Explainable AI untuk deteksi fraud pada data keuangan, sebagaimana diteliti dalam Tugas Akhir ini.
+]

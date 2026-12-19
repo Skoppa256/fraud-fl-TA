@@ -676,6 +676,19 @@ align(right)[
   counter(figure.where(kind: image)).update(0)
 }
 
+// ---- Biografi penulis ----
+// Photo on the left (one third of the width), text on the right, as in the
+// original ITS template (author, 2026-12-19).
+#let biografi(photo, body) = {
+  heading("BIOGRAFI PENULIS", numbering: none)
+  grid(
+    columns: (1fr, 2fr),
+    column-gutter: 1.5em,
+    image(photo, width: 100%),
+    body,
+  )
+}
+
 #let thesis(
   author: none,
   nrp: none,
