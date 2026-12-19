@@ -10,7 +10,7 @@
 </header>
 
 <nav class="m10-nav" aria-label="Sections">
-  <a href="#claims">Claims</a><a href="#test">IID vs Non-IID per seed</a><a href="#agree">Agreement per model</a><a href="#tables">Book tables</a><a href="#features">Top features</a><a href="#notes">Method</a>
+  <a href="#claims">Claims</a><a href="#test">IID vs Non-IID per seed</a><a href="#agree">Agreement per model</a><a href="#block">One block</a><a href="#tables">Book tables</a><a href="#features">Top features</a><a href="#notes">Method</a>
 </nav>
 
 <section class="m10-sec" id="claims">
@@ -54,6 +54,20 @@
     <span><i class="m10-dot" data-series="1"></i>Non-IID</span>
   </div>
   <div class="m10-plot" data-draw="agreeplot" data-source="agree"></div>
+</section>
+
+<section class="m10-sec" id="block">
+  <h2>One block at a time</h2>
+  <p class="m10-sub">How to read: pick a dataset, condition and SMOTE arm. Each dot is one seed, the diamond is seed 42 and the bar is the median. The axis fits the chosen block, so compare numbers, not distances, between blocks. Centralized runs have no clients to compare, so they are not here.</p>
+  <div class="m10-controls m10-picks">
+    <label>Dataset <select class="dash-select" data-block="dataset"><option value="BAF">BAF</option><option value="ULB">ULB</option><option value="PaySim">PaySim</option></select></label>
+    <label>Condition <select class="dash-select" data-block="condition"><option value="Non-IID">Non-IID</option><option value="IID">IID</option></select></label>
+    <label>SMOTE <select class="dash-select" data-block="arm"><option value="SMOTE">With</option><option value="tanpa SMOTE">Without</option></select></label>
+    <label>Measure <select class="dash-select" data-block="metric"><option value="weighted_between">Weighted rank correlation</option><option value="between_mean">Rank correlation, unweighted</option><option value="kuncheva">Kuncheva index (top five)</option><option value="jaccard_at5">Jaccard@5</option></select></label>
+  </div>
+  <p class="m10-say" data-draw="blocksay" data-source="blockStats"></p>
+  <div class="m10-plot m10-blockplot" data-draw="blockplot" data-source="agree"></div>
+  <div class="m10-scroll" data-draw="blocktable"></div>
 </section>
 
 <section class="m10-sec" id="tables">

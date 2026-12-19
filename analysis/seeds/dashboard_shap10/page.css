@@ -118,3 +118,10 @@
 .m10-table tr.m10-bookrow td, .m10-table tr.m10-meanrow td { font-weight: var(--cds-font-weight-medium); }
 .m10-table tr.m10-meanrow td { border-top: 2px solid var(--color-border-line); }
 .m10-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.m10-picks { align-items: flex-end; gap: var(--cds-gap-sm) var(--cds-gap-md); }
+.m10-picks label { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; }
+.m10-picks .dash-select { flex: 0 1 auto; }
+.m10-say { margin: 0; max-width: 75ch; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.m10-grouplab { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.m10-hit { fill: transparent; outline: none; }
+.m10-hit:focus-visible { stroke: var(--color-fg); stroke-width: 1.5; }

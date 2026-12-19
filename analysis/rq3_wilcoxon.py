@@ -40,20 +40,35 @@ GROUPS = {
 }
 
 
-def pairs() -> pd.DataFrame:
-    if not SUMMARY.is_file():
-        raise SystemExit(f"FATAL: input CSV not found.\n  looked in: {SUMMARY}")
-    df = pd.read_csv(SUMMARY)
-    df = df[(df["bg"] == "local") & df["explainer"].isin(MAIN_EXPLAINERS)
+def pairs(df: pd.DataFrame | None = None, column: str = "weighted_between",
+          explainers: set[str] = MAIN_EXPLAINERS) -> pd.DataFrame:
+    """IID/Non-IID pairs. The defaults are the thesis test; analysis/rq3_seed_direction.py
+    passes another seed's table, column (between_mean) or tier (kernel-exact-grouped)."""
+    if df is None:
+        if not SUMMARY.is_file():
+            raise SystemExit(f"FATAL: input CSV not found.\n  looked in: {SUMMARY}")
+        df = pd.read_csv(SUMMARY)
+    df = df[(df["bg"] == "local") & df["explainer"].isin(explainers)
             & df["condition"].isin(["iid", "dirichlet"])].copy()
-    df["weighted_between"] = pd.to_numeric(df["weighted_between"], errors="raise")
+    df[column] = pd.to_numeric(df[column], errors="raise")
     p = df.pivot_table(index=["dataset", "model", "arm"], columns="condition",
-                       values="weighted_between", aggfunc="first")
+                       values=column, aggfunc="first")
     unpaired = p[p.isna().any(axis=1)]
     if len(unpaired):
         print(f"note: {len(unpaired)} cell(s) without an IID/Non-IID partner, "
               f"left out: {list(unpaired.index)}")
     return p.dropna()
+
+
+def group_test(p: pd.DataFrame, name: str) -> dict:
+    """The test on one entry of GROUPS."""
+    keep = GROUPS[name]
+    g = p if keep is None else p[[keep(m) for m in p.index.get_level_values("model")]]
+    drop = g["iid"] - g["dirichlet"]
+    res = wilcoxon(g["iid"], g["dirichlet"], alternative="greater")
+    return {"pairs": len(g), "decreases": int((drop > 0).sum()),
+            "mean_decrease": float(drop.mean()), "W": float(res.statistic),
+            "p": float(res.pvalue)}
 
 
 def main() -> None:
@@ -68,16 +83,14 @@ def main() -> None:
                    / "shap_summary_v2.csv")
     p = pairs()
     print(f"source: {SUMMARY.relative_to(ROOT)}")
-    for name, keep in GROUPS.items():
-        g = p if keep is None else p[[keep(m) for m in p.index.get_level_values("model")]]
-        drop = g["iid"] - g["dirichlet"]
-        res = wilcoxon(g["iid"], g["dirichlet"], alternative="greater")
+    for name in GROUPS:
+        t = group_test(p, name)
         print(f"\n{name}")
-        print(f"  pairs            {len(g)}")
-        print(f"  decreases        {int((drop > 0).sum())} of {len(g)}")
-        print(f"  mean decrease    {drop.mean():.4f}")
-        print(f"  Wilcoxon W       {res.statistic:.0f}")
-        print(f"  one-sided p      {res.pvalue:.4f}")
+        print(f"  pairs            {t['pairs']}")
+        print(f"  decreases        {t['decreases']} of {t['pairs']}")
+        print(f"  mean decrease    {t['mean_decrease']:.4f}")
+        print(f"  Wilcoxon W       {t['W']:.0f}")
+        print(f"  one-sided p      {t['p']:.4f}")
 
 
 if __name__ == "__main__":

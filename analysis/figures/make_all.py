@@ -6,14 +6,17 @@
 
 Coverage guard: every `image("resources/...")` that BAB 3 or BAB 4 of
 buku/content.typ actually renders must be produced by a script in GENERATORS,
-or be listed in EXTERNAL (figures reproduced from outside sources). A figure the
+be copied from the ten-seed analysis (COPIED), or be listed in EXTERNAL
+(figures reproduced from outside sources). A figure the
 thesis shows but no script owns is an error, so a hand-made PNG cannot slip back
 into these chapters unnoticed.
 """
 
 from __future__ import annotations
 
+import filecmp
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -38,8 +41,30 @@ CONTENT = ROOT / "buku" / "content.typ"
 GENERATORS = {
     "fig-4-2-minority-typology.png": "fig_4_1_minority_typology.py",
     "fig-4-auprc-boxplot.png": "fig_4_auprc_boxplot.py",
-    "fig-4-rq3-spearman-boxplot.png": "fig_4_rq3_korelasi_boxplot.py",
-    "fig-4-rq3-weighted-boxplot.png": "fig_4_rq3_korelasi_boxplot.py",
+    # BAB 4 §4.3 over ten seeds (2026-12-16); replaced the seed-42 boxplots of
+    # fig_4_rq3_korelasi_boxplot.py, which is kept but no longer registered
+    "fig-4-rq3-model.png": "fig_4_rq3_sepuluh_seed.py",
+    "fig-4-rq3-noniid.png": "fig_4_rq3_sepuluh_seed.py",
+    "fig-4-rq3-noniid-smote.png": "fig_4_rq3_sepuluh_seed.py",
+    "fig-4-rq3-smote.png": "fig_4_rq3_sepuluh_seed.py",
+    "fig-4-rq3-rank.png": "fig_4_rq3_sepuluh_seed.py",
+    # BAB 4 §4.1.3 / §4.2 diagnosis figures (2026-12-15): Indonesian redraws of
+    # the ten-seed analysis, from its cache (analysis/10seeds/cache/), see _diag.py
+    "fig-4-stabilitas.png": "fig_4_stabilitas.py",
+    "fig-4-ih.png": "fig_4_ih.py",
+    "fig-4-iid-terpusat.png": "fig_4_partisi_change.py",
+    "fig-4-iid-noniid.png": "fig_4_partisi_change.py",
+    "fig-4-fraud-weight.png": "fig_4_fraud_weight.py",
+    "fig-4-smote-stabilitas.png": "fig_4_smote_stabilitas.py",  # fig_4_smote_change.py kept for revert (docs/bab4_alternatives.md)
+    "fig-4-paysim-tsne.png": "fig_4_paysim_tsne.py",
+    "fig-4-ulb-tsne.png": "fig_4_ulb_tsne.py",
+    "fig-4-ulb-testdraw.png": "fig_4_ulb_testdraw.py",
+    "fig-4-baf-tsne.png": "fig_4_baf_tsne.py",
+    "fig-4-baf-partisi-smote.png": "fig_4_partisi_smote.py",
+    "fig-4-paysim-partisi-smote.png": "fig_4_partisi_smote.py",
+    "fig-4-ulb-partisi-smote.png": "fig_4_partisi_smote.py",
+    "fig-4-smote-mean.png": "fig_4_smote_mean.py",
+    "fig-4-smote-tsne.png": "fig_4_smote_tsne.py",
 }
 
 # Figures in BAB 3/4 that are NOT generated from experiment data.
@@ -55,6 +80,13 @@ EXTERNAL: set = {
     "fig-3-3-pembagian-dua-tingkat.png",
     "fig-3-4-skema-dua-seed.png",
 }
+
+# Figures copied byte for byte from elsewhere in the repo: buku/resources/<file>
+# -> source PNG. build() copies them; check() fails if a copy drifts. Empty since
+# 2026-12-15, when the six English stand-ins from analysis/10seeds/figures/ were
+# replaced by the Indonesian generators above.
+COPIED: dict = {}
+RESOURCES = ROOT / "buku" / "resources"
 
 # BAB 3 and BAB 4 are found by POSITION, not by title: they are the 3rd and 4th
 # level-1 headings (`= ...`) in content.typ, and BAB 4 ends at the 5th heading or
@@ -90,16 +122,34 @@ def check() -> None:
     if not used:
         raise SystemExit("FATAL: found no image() calls in BAB 3/4 — the chapter "
                          "markers or the image syntax changed; fix the parser.")
-    orphan = [f for f in used if f not in GENERATORS and f not in EXTERNAL]
+    orphan = [f for f in used
+              if f not in GENERATORS and f not in EXTERNAL and f not in COPIED]
     if orphan:
         raise SystemExit("FATAL: BAB 3/4 render figure(s) with no generator script:\n  "
                          + "\n  ".join(orphan)
-                         + "\n  add a script to GENERATORS, or list the file in "
-                           "EXTERNAL if it is reproduced from an outside source.")
+                         + "\n  add a script to GENERATORS, a source to COPIED, or "
+                           "list the file in EXTERNAL if it is reproduced from an "
+                           "outside source.")
+    for name, src in COPIED.items():
+        if name not in used:
+            continue
+        a, b = RESOURCES / name, ROOT / src
+        for f in (a, b):
+            if not f.is_file():
+                raise SystemExit(f"FATAL: copied figure {name}: missing file.\n"
+                                 f"  looked in: {f}")
+        if not filecmp.cmp(a, b, shallow=False):
+            raise SystemExit(f"FATAL: {a} differs from its source {b}; "
+                             "run make_all.py to copy it again.")
     unused = sorted(set(GENERATORS) - set(used))
     ext = sorted(f for f in used if f in EXTERNAL)
+    cop = sorted(f for f in used if f in COPIED)
     print(f"coverage OK: {len(used)} figure(s) in BAB 3/4, "
-          f"{len(used) - len(ext)} generated from data, {len(ext)} authored by hand.")
+          f"{len(used) - len(ext) - len(cop)} generated from data, "
+          f"{len(cop)} copied from analysis/10seeds, {len(ext)} authored by hand.")
+    if cop:
+        print("note: English-labelled stand-ins copied from analysis/10seeds:\n  "
+              + "\n  ".join(cop))
     if ext:
         print("note: NOT rebuilt by this script — a data change will not reach "
               "them:\n  " + "\n  ".join(ext))
@@ -114,6 +164,12 @@ def build() -> None:
         if r.returncode != 0:
             raise SystemExit(f"FATAL: {script} failed (exit {r.returncode}); "
                              f"{name} was not rebuilt.")
+    for name, src in COPIED.items():
+        a = ROOT / src
+        if not a.is_file():
+            raise SystemExit(f"FATAL: source of {name} not found.\n  looked in: {a}")
+        shutil.copyfile(a, RESOURCES / name)
+        print(f"--- copied {src} -> buku/resources/{name}")
 
 
 if __name__ == "__main__":

@@ -407,4 +407,159 @@
     });
     box.replaceChildren(svg, tip);
   });
+
+  // ---------------------------------------------------------------- one block at a time
+  const BLOCK_GROUPS = [['LinearSHAP and TreeSHAP', ['LR', 'SVM', 'GBM']], ['KernelSHAP, sampled', ['FFD', 'FT-Transformer', 'FedXGBllr']]];
+  const NOT_RUN = 'Not run: BAF clients already meet the 1% fraud target under IID, so SMOTE would add nothing.';
+  const block = { dataset: 'BAF', condition: 'Non-IID', arm: 'SMOTE', metric: 'weighted_between' };
+  const blockId = (m) => [block.dataset, block.condition, block.arm, block.metric, m].join('|');
+  const notRun = () => block.dataset === 'BAF' && block.condition === 'IID' && block.arm === 'SMOTE';
+  document.querySelectorAll('[data-block]').forEach((s) => {
+    block[s.dataset.block] = s.value;
+    s.addEventListener('change', () => {
+      block[s.dataset.block] = s.value;
+      for (const n of ['blocksay', 'blockplot', 'blocktable']) dash.draw(n);
+    });
+  });
+
+  dash.calc('blockStats', {
+    inputs: ['agree'],
+    title: 'Agreement per block and model, over ten seeds',
+    description: 'For each dataset, condition, SMOTE arm, measure and model: mean, sample SD, median, lowest and highest over the seeds, seed 42, and how many seeds are below or above seed 42.',
+    fn: (agree) => {
+      const cells = new Map();
+      for (const r of agree) for (const k of ['weighted_between', 'between_mean', 'kuncheva', 'jaccard_at5']) {
+        if (r[k] == null || r[k] === '') continue;
+        const id = [r.dataset, r.condition, r.arm, k, r.model].join('|');
+        if (!cells.has(id)) cells.set(id, []);
+        cells.get(id).push({ seed: String(r.seed), v: +r[k] });
+      }
+      const r3 = (x) => (x == null ? null : +x.toFixed(3));
+      return [...cells].map(([id, p]) => {
+        const v = p.map((q) => q.v), s = p.find((q) => q.seed === '42')?.v;
+        const mean = d3.mean(v), sd = d3.deviation(v);
+        return { id, seeds: v.length, mean: r3(mean), sd: r3(sd), median: r3(d3.median(v)), min: r3(d3.min(v)), max: r3(d3.max(v)),
+          cv_pct: mean > 0 && sd != null ? +(sd / mean * 100).toFixed(1) : null, seed42: r3(s),
+          below42: s == null ? null : v.filter((x) => x < s).length, above42: s == null ? null : v.filter((x) => x > s).length };
+      });
+    },
+  });
+  const blockRows = (d) => {
+    const by = new Map(d.data.map((r) => [r.id, r]));
+    return MODELS.map((m) => ({ m, r: by.get(blockId(m)) })).filter((q) => q.r);
+  };
+  const stat = (r, field, nd = 3) => mark(el('span', '', comma(r[field], nd)), 'blockStats', field, r.id);
+
+  dash.draw('blocksay', (p) => {
+    const d = dash.data('blockStats');
+    if (d.status !== 'ok') { p.textContent = '—'; return; }
+    if (notRun()) { p.textContent = NOT_RUN; return; }
+    const rows = blockRows(d);
+    if (!rows.length) { p.textContent = 'No values for this choice.'; return; }
+    const wide = d3.greatest(rows, (q) => q.r.max - q.r.min);
+    const edge = rows.filter(({ r }) => r.min < r.max && (r.below42 === 0 || r.above42 === 0)).length;
+    const where = `${block.dataset} ${block.condition} ${block.arm === 'SMOTE' ? 'with' : 'without'} SMOTE: `;
+    if (wide.r.max === wide.r.min) { p.textContent = `${where}no model varies across the seeds.`; return; }
+    p.replaceChildren(`${where}${wide.m} varies most, from `, stat(wide.r, 'min'), ' to ', stat(wide.r, 'max'),
+      `. Seed 42 is the lowest or highest of the ten, ties included, for ${edge} of ${rows.length} models.`);
+  });
+
+  dash.draw('blockplot', (box) => {
+    const d = dash.data('agree');
+    if (d.status !== 'ok') { failMsg(box, d, 'The block chart'); return; }
+    if (notRun()) { box.replaceChildren(); return; }
+    const pts = d.data.filter((r) => r.dataset === block.dataset && r.condition === block.condition && r.arm === block.arm
+      && r[block.metric] != null && r[block.metric] !== '').map((r) => ({ model: r.model, seed: String(r.seed), v: +r[block.metric] }));
+    if (!pts.length) { box.replaceChildren(); return; }
+    const W = Math.max(280, box.clientWidth), L = 118, R = 16, rowH = 60, headH = 22, top = 2;
+    const H = top + BLOCK_GROUPS.length * headH + MODELS.length * rowH + 26, bot = H - 26;
+    let [lo, hi] = d3.extent(pts, (p) => p.v);
+    const pad = (hi - lo || 0.1) * 0.05;
+    const x = d3.scaleLinear([lo - pad, hi + pad], [L, W - R]);
+    const label = METRIC_LABEL[block.metric];
+    const svg = svgEl('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img',
+      'aria-label': `${label} per seed and model, ${block.dataset} ${block.condition}, ${block.arm === 'SMOTE' ? 'with' : 'without'} SMOTE` });
+    const ticks = x.ticks(Math.max(2, Math.floor((W - L - R) / 80))).filter((t) => t <= 1);
+    const nd = Math.max(1, ...ticks.map((t) => (String(+t.toFixed(6)).split('.')[1] || '').length));
+    for (const t of ticks) {
+      svg.append(svgEl('line', { x1: x(t), x2: x(t), y1: top, y2: bot, style: 'stroke: var(--cds-chart-grid); stroke-width: 1' }));
+      const tx = svgEl('text', { x: x(t), y: bot + 17, 'text-anchor': 'middle', class: 'm10-tick' });
+      tx.textContent = comma(t, nd);
+      svg.append(tx);
+    }
+    const tip = el('div', 'm10-tip');
+    tip.hidden = true;
+    const color = block.condition === 'IID' ? dash.colors[0] : dash.colors[1]; // as in the chart above
+    let y = top;
+    for (const [name, models] of BLOCK_GROUPS) {
+      const g = svgEl('text', { x: 0, y: y + 15, class: 'm10-grouplab' });
+      g.textContent = name;
+      svg.append(g);
+      y += headH;
+      for (const m of models) {
+        const yc = y + rowH / 2;
+        y += rowH;
+        const t = svgEl('text', { x: 12, y: yc + 4, class: 'm10-rowlab' });
+        t.textContent = m;
+        svg.append(t);
+        const mine = pts.filter((p) => p.model === m).sort((a, b) => a.v - b.v);
+        if (!mine.length) continue;
+        const med = x(d3.median(mine, (p) => p.v));
+        svg.append(svgEl('line', { x1: med, x2: med, y1: yc - 27, y2: yc + 27, style: 'stroke: var(--color-fg); stroke-width: 2' }));
+        // spread equal or close values up and down so all ten seeds stay visible
+        const placed = [];
+        for (const p of mine) {
+          const cx = x(p.v);
+          const gap = (o) => Math.min(9, ...placed.map(([qx, qo]) => Math.hypot(cx - qx, o - qo)));
+          p.o = d3.greatest([0, -4, 4, -8, 8, -12, 12, -16, 16, -20, 20], (a, b) => gap(a) - gap(b) || Math.abs(b) - Math.abs(a));
+          placed.push([cx, p.o]);
+        }
+        for (const p of mine.sort((a, b) => (a.seed === BOOK) - (b.seed === BOOK))) {
+          const cx = x(p.v), cy = yc + p.o;
+          svg.append(p.seed === BOOK
+            ? svgEl('path', { d: `M${cx} ${cy - 5.5}L${cx + 5.5} ${cy}L${cx} ${cy + 5.5}L${cx - 5.5} ${cy}Z`, style: `fill: ${color}; stroke: var(--color-fg); stroke-width: 1.5` })
+            : svgEl('circle', { cx, cy, r: 4, style: `fill: ${color}; stroke: var(--color-bg); stroke-width: 1` }));
+        }
+        for (const p of mine) {
+          const cx = x(p.v), cy = yc + p.o;
+          const hit = svgEl('circle', { cx, cy, r: 6, class: 'm10-hit', tabindex: 0, 'aria-label': `${m}, seed ${p.seed}: ${comma(p.v, 3)}` });
+          const show = () => {
+            const ol = el('ol'), li = el('li');
+            li.append(el('span', 'k', label), el('span', '', comma(p.v, 3)));
+            ol.append(li);
+            tip.replaceChildren(el('h4', '', `${m} · seed ${p.seed}`), ol);
+            tip.hidden = false;
+            tip.style.left = `${Math.max(0, Math.min(cx + 10, W - tip.offsetWidth))}px`;
+            tip.style.top = `${Math.max(0, cy - tip.offsetHeight - 10)}px`;
+          };
+          const hide = () => { tip.hidden = true; };
+          hit.addEventListener('pointerenter', show);
+          hit.addEventListener('focus', show);
+          hit.addEventListener('pointerleave', hide);
+          hit.addEventListener('blur', hide);
+          svg.append(hit);
+        }
+      }
+    }
+    box.replaceChildren(svg, tip);
+  });
+
+  dash.draw('blocktable', (box) => {
+    const d = dash.data('blockStats');
+    if (d.status !== 'ok') { failMsg(box, d, 'The block table'); return; }
+    const rows = notRun() ? [] : blockRows(d);
+    if (!rows.length) { box.replaceChildren(); return; }
+    const t = el('table', 'm10-table'), hr = el('tr'), th = el('thead'), tb = el('tbody');
+    ['Model', 'Mean ± SD', 'Median', 'Min to max', 'CV', 'Seed 42', 'Seeds below / above 42'].forEach((h, i) => hr.append(el('th', i ? 'num' : '', h)));
+    th.append(hr);
+    for (const { m, r } of rows) {
+      const tr = el('tr');
+      const cell = (...kids) => { const td = el('td', 'num'); td.append(...kids); return td; };
+      tr.append(el('td', '', m), cell(stat(r, 'mean'), ' ± ', stat(r, 'sd')), cell(stat(r, 'median')), cell(stat(r, 'min'), ' to ', stat(r, 'max')),
+        cell(stat(r, 'cv_pct', 1), '%'), cell(stat(r, 'seed42')), cell(stat(r, 'below42', 0), ' / ', stat(r, 'above42', 0)));
+      tb.append(tr);
+    }
+    t.append(th, tb);
+    box.replaceChildren(t);
+  });
 })();

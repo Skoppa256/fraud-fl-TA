@@ -54,6 +54,18 @@ BAB4_ROOT = RESULTS / "seeds" / "seed42"
 BAB4_CLEAN_SUMMARY = BAB4_ROOT / "clean_summary.csv"
 BAB4_SHAP_SUMMARY = BAB4_ROOT / "shap_v2" / "shap_summary_v2.csv"
 
+# BAB 4 §4.1-4.2 report the ten-seed run with SVM v2 (the author's decision,
+# 2026-12-15): 960 executed runs, of which only the 110 federated SVM rows
+# differ from results/seeds/_bundle/ (v1). Read only.
+TEN_SEED_BUNDLE = (PROJECT_ROOT / "v2" / "results" / "svm" / "pages" / "v2"
+                   / "results" / "seeds" / "_bundle")
+TEN_SEED_METRICS = TEN_SEED_BUNDLE / "metrics_long.csv"
+TEN_SEED_PARTITIONS = TEN_SEED_BUNDLE / "partitions.csv"
+# Cached outputs of the ten-seed diagnosis (analysis/10seeds/: out-of-fold
+# scores, per-seed test indices, t-SNE embeddings). Read only; the BAB 4
+# diagnosis figures (_diag.py) redraw them, they never recompute them.
+TEN_SEED_DIAG = PROJECT_ROOT / "analysis" / "10seeds" / "cache"
+
 SEED = 42  # the single training seed of record
 
 # --------------------------------------------------------------------------- #
@@ -139,6 +151,31 @@ def read_json(path: Path) -> dict:
         fail(f"input JSON not found.\n  looked in: {path}")
     _register(path)
     return json.loads(path.read_text())
+
+
+def load_npy(path: Path):
+    """np.load a cached array or stop, naming the path; registers provenance."""
+    import numpy as np
+    path = Path(path)
+    if not path.is_file():
+        fail(f"input array not found.\n  looked in: {path}")
+    arr = np.load(path, allow_pickle=False)
+    if arr.size == 0:
+        fail(f"input array is empty.\n  path: {path}")
+    _register(path)
+    return arr
+
+
+def load_pickle(path: Path):
+    """Unpickle a cache file this repository wrote, or stop, naming the path."""
+    import pickle
+    path = Path(path)
+    if not path.is_file():
+        fail(f"input pickle not found.\n  looked in: {path}")
+    with open(path, "rb") as f:
+        obj = pickle.load(f)
+    _register(path)
+    return obj
 
 
 def one(values: Iterable, what: str):

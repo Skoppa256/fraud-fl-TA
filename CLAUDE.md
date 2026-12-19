@@ -96,7 +96,7 @@ therefore re-runs seed 42 as well, into `results/seeds/seed42/`.
   Flower `hfedxgboost` baseline this code came from re-fit every client's trees
   in every round, and fed round 1 one client's trees in all five blocks; the
   seed-42 record was produced that way. Every other hyperparameter is the
-  record's (BAB 3 `<tab-3-6>`): 50 trees per client, depth 6, CNN lr 0.0005, 20
+  record's (BAB 3 `<tab-3-hp-fedxgbllr>`): 50 trees per client, depth 6, CNN lr 0.0005, 20
   rounds for PaySim and 50 for ULB and BAF, early stopping with patience 10. On
   ULB IID the mean change in test AUPRC per round was 0.0156 with the old code
   (seed 42) and is 0.0015 / 0.0013 / 0.0012 now (seeds 42 / 123 / 2024); the
@@ -123,7 +123,7 @@ therefore re-runs seed 42 as well, into `results/seeds/seed42/`.
 **Thesis text deliberately not updated — the author's decision (2026-11-13).** The
 author decides after analysing the new runs whether they enter `buku/`. BAB 3
 already describes this FedXGBllr (trees once in round 0, then CNN-only rounds;
-content.typ §3.3.4) and lists its settings (`<tab-3-6>`), so adopting the new runs
+content.typ §3.3.4) and lists its settings (`<tab-3-hp-fedxgbllr>`), so adopting the new runs
 changes results, not methods:
 
 - Every FedXGBllr number in BAB 4, and the other federated models' numbers
@@ -133,7 +133,7 @@ changes results, not methods:
   partitioning, sampling and model initialisation holds for the re-run; it did not
   fully hold for the seed-42 record (unseeded starting weights for FFD, BERT and
   FedXGBllr; client results averaged in arrival order).
-- `<tab-3-6>` gains a FedXGBllr `base_score` 0,5 row, with a sentence on why.
+- `<tab-3-hp-fedxgbllr>` gains a `base_score` 0,5 row, with a sentence on why.
 
 Separately, §3.3.4 and §3.4.4 say the final model is chosen by the best
 validation AUPRC. No federated model's code does that — all report the last
@@ -170,9 +170,13 @@ behaviour/config/dependency change") rather than skipping the question silently.
   `text(size:)`, `align`, `inset`, `stroke`, `fill`, `width`, `#set`,
   `table.hline`, `#block` wrapper or manual `#pagebreak()` inside a chapter. The
   template supplies 10pt text, a bold first header row, centred non-justified
-  cells that still hyphenate, rows that never split, code identifiers that wrap
+  cells (also centred vertically, so a rowspan cell sits mid-span; 2026-12-19) that still hyphenate (left-aligned below the header in BAB 2's `tab-2-*`
+  tables and in the Deskripsi column of `<tab-4-fitur-paysim>` and `<tab-4-fitur-baf>`, author 2026-12-17) — and §2.2 `<sec-dasar-teori>` starts on a new page through the level-2
+  heading rule (author, 2026-12-17), and Gambar 3.1 `<fig-3-1>` is drawn at
+  76.9% (the largest width that still fits) so it stays on BAB 3's first page (author, 2026-12-17), rows that never split, code identifiers that wrap
   at `_`, images at 80% width, and tables that stay whole with their caption
-  unless taller than a page, in which case they split and repeat their header.
+  unless taller than a page, in which case they split and repeat their header (the caption is sticky, so it always
+  starts on the same page as the table).
   If one table or figure renders badly, change the global rule or raise it with
   the author; do not style that element. Bold on a single data cell
   (`<tab-4-cal-slope>` group rows, `<tab-4-baf-auprc-bench>`, `<tab-typology>`)
@@ -223,6 +227,7 @@ first word of a sentence or table cell, and title-case headings.
 | `dua seed`, `per-client` | `dua-seed`, `per client` | |
 | `1D CNN`, `F1-score`, `validation set`, `non-linear`, `gradient` | `1D-CNN`, `F1` alone, `Validation-set`, `nonlinier`, `gradien` | |
 | `di mana`, `di antara` | `dimana`, `diantara` | KBBI spelling. |
+| sentence case captions, no final period | Title Case captions, `Alur pelaksanaan penelitian.` | Author's decision, 2026-12-19, for every table and figure caption. Names and fixed terms keep their capitals (`PaySim`, `Bank Account Fraud`, `Federated Learning`, `Explainable AI`). BAB 2 figures keep the period before and after `Sumber: …`. |
 
 **The `terpusat` exception is language.** `centralized` stays only where English is
 needed: the ABSTRACT, the author's `centralized machine learning` in ABSTRAK, and
@@ -263,7 +268,6 @@ into the table above once decided:
 - `sel` / `konfigurasi`
 - `pembanding terpusat` / `baseline terpusat`
 - `learnable learning rates` / `Learnable LR` (in `<tab-3-4>`, where `LR` also means Logistic Regression)
-- Title case or sentence case for table captions
 - Decimal places for one metric across tables (`0,167` in `<tab-4-auprc-baf>`, `0,1670` in `<tab-4-baf-auprc-bench>`)
 
 ## Where to update — code change → thesis location
@@ -278,41 +282,36 @@ Tables:
 
 | renders as | label | caption |
 |---|---|---|
-| Tabel 2.1 | `<tab-2-1>` | Rangkuman Hasil Penelitian Terdahulu |
-| Tabel 3.1 | `<tab-3-1>` | Karakteristik Dataset PaySim |
-| Tabel 3.2 | `<tab-3-2>` | Deskripsi Fitur Dataset PaySim |
-| Tabel 3.3 | `<tab-3-3>` | Karakteristik Dataset ULB Credit Card |
-| Tabel 3.4 | `<tab-baf-char>` | Karakteristik Dataset Bank Account Fraud (BAF) |
-| Tabel 3.5 | `<tab-3-smote>` | Konfigurasi Parameter SMOTE |
-| Tabel 3.6 | `<tab-3-4>` | Pemetaan Model dengan Skema Agregasi Federated Learning dan Model Pembanding Terpusat |
+| Tabel 2.1 | `<tab-2-terpusat>` | Penelitian terdahulu tentang deteksi fraud terpusat |
+| Tabel 2.2 | `<tab-2-fl>` | Penelitian terdahulu tentang penerapan Federated Learning untuk deteksi fraud |
+| Tabel 2.3 | `<tab-2-xai>` | Penelitian terdahulu tentang Explainable AI untuk deteksi fraud |
+| Tabel 2.4 | `<tab-2-1>` | Rangkuman gap penelitian terdahulu terhadap penelitian ini |
+| Tabel 3.1 | `<tab-3-1>` | Karakteristik dataset PaySim |
+| Tabel 3.2 | `<tab-3-2>` | Deskripsi fitur dataset PaySim |
+| Tabel 3.3 | `<tab-3-3>` | Karakteristik dataset ULB Credit Card |
+| Tabel 3.4 | `<tab-baf-char>` | Karakteristik dataset Bank Account Fraud (BAF) |
+| Tabel 3.5 | `<tab-3-smote>` | Konfigurasi parameter SMOTE |
+| Tabel 3.6 | `<tab-3-4>` | Pemetaan model dengan skema agregasi Federated Learning dan model pembanding terpusat |
 | Tabel 3.7 | `<tab-3-explainer>` | Pemetaan explainer per model |
-| Tabel 3.8 | `<tab-3-5>` | Spesifikasi Lingkungan Pengembangan |
-| Tabel 3.9 | `<tab-3-hp-umum>` | Konfigurasi Umum Eksperimen |
-| Tabel 3.10 | `<tab-3-6>` | Konfigurasi Hyperparameter Eksperimen per Model |
-| Tabel 3.11 | `<tab-3-svm-lr>` | Nilai $eta_0$ dan $delta$ SVM terpilih per konfigurasi |
-| Tabel 4.1 | `<tab-4-fitur-paysim>` | Fitur dan tipe data PaySim setelah preprocessing |
+| Tabel 3.8 | `<tab-3-5>` | Spesifikasi lingkungan pengembangan |
+| Tabel 3.9 | `<tab-3-dimensi>` | Dimensi input setiap dataset setelah preprocessing |
+| Tabel 3.10 | `<tab-3-hp-umum>` | Konfigurasi umum eksperimen |
+| Tabel 3.11 | `<tab-3-hp-lr>` | Konfigurasi hyperparameter LR |
+| Tabel 3.12 | `<tab-3-hp-svm>` | Konfigurasi hyperparameter SVM |
+| Tabel 3.13 | `<tab-3-svm-lr>` | Nilai $eta_0$ dan $delta$ SVM terpilih per konfigurasi |
+| Tabel 3.14 | `<tab-3-hp-gbm>` | Konfigurasi hyperparameter GBM |
+| Tabel 3.15 | `<tab-3-hp-ffd>` | Konfigurasi hyperparameter FFD |
+| Tabel 3.16 | `<tab-3-hp-ft>` | Konfigurasi hyperparameter FT-Transformer |
+| Tabel 3.17 | `<tab-3-hp-fedxgbllr>` | Konfigurasi hyperparameter FedXGBllr |
+| Tabel 4.1 | `<tab-4-fitur-paysim>` | Lima fitur terpenting PaySim berdasarkan nilai SHAP |
 | Tabel 4.2 | `<tab-4-fitur-ulb>` | Fitur dan tipe data ULB setelah preprocessing |
-| Tabel 4.3 | `<tab-4-fitur-baf>` | Fitur dan tipe data BAF setelah preprocessing |
-| Tabel 4.4 | `<tab-4-auprc-ulb>` | AUPRC test pada ULB tanpa SMOTE |
-| Tabel 4.5 | `<tab-4-auprc-baf>` | AUPRC test pada BAF tanpa SMOTE |
-| Tabel 4.6 | `<tab-4-auprc-paysim>` | AUPRC test pada PaySim tanpa SMOTE |
-| Tabel 4.7 | `<tab-4-rfpr-ulb>` | Recall\@5%FPR test pada ULB tanpa SMOTE |
-| Tabel 4.8 | `<tab-4-rfpr-baf>` | Recall\@5%FPR test pada BAF tanpa SMOTE |
-| Tabel 4.9 | `<tab-4-rfpr-paysim>` | Recall\@5%FPR test pada PaySim tanpa SMOTE |
-| Tabel 4.10 | `<tab-4-cal-slope>` | Calibration slope test per model dan kondisi pada ketiga dataset |
-| Tabel 4.11 | `<tab-4-baf-auprc-bench>` | Perbandingan AUPRC test pada BAF Base |
-| Tabel 4.12 | `<tab-typology>` | Tipologi contoh minoritas |
-| Tabel 4.13 | `<tab-4-iid-noniid>` | Perbandingan AUPRC test kondisi IID dan Non-IID tanpa SMOTE |
-| Tabel 4.14 | `<tab-4-iid-smote>` | Efek SMOTE terhadap AUPRC pada kondisi IID untuk dataset ULB dan PaySim |
-| Tabel 4.15 | `<tab-4-baf-smote>` | Efek SMOTE terhadap AUPRC pada kondisi Non-IID untuk dataset BAF |
-| Tabel 4.16 | `<tab-4-baf-smote-rfpr>` | Efek SMOTE terhadap Recall\@5%FPR pada kondisi Non-IID untuk dataset BAF |
-| Tabel 4.17 | `<tab-4-rq3-kuncheva>` | Rata-rata indeks Kuncheva dan Jaccard\@5 lima fitur terpenting per dataset |
-| Tabel 4.18 | `<tab-4-rq3-noniid>` | Korelasi peringkat berbobot antar client pada kondisi IID dan Non-IID tanpa SMOTE |
-| Tabel 4.19 | `<tab-4-rq3-noniid-smote>` | Korelasi peringkat berbobot antar client pada kondisi IID dan Non-IID dengan SMOTE |
-| Tabel 4.20 | `<tab-4-rq3-kuncheva-noniid>` | Indeks Kuncheva antar client pada kondisi IID dan Non-IID tanpa SMOTE |
-| Tabel 4.21 | `<tab-4-rq3-kuncheva-noniid-smote>` | Indeks Kuncheva antar client pada kondisi IID dan Non-IID dengan SMOTE |
-| Tabel 4.22 | `<tab-4-rq3-smote>` | Perubahan konsistensi dan fitur penting setelah SMOTE pada beberapa konfigurasi Non-IID |
-| Tabel 4.23 | `<tab-4-rq3-seeds>` | Kesepakatan pengulangan dan kesepakatan antar client pada KernelSHAP tersampel |
+| Tabel 4.3 | `<tab-4-fitur-baf>` | Lima fitur terpenting BAF berdasarkan nilai SHAP |
+| Tabel 4.4 | `<tab-4-mean-rank>` | Rata-rata peringkat AUPRC model federated pada setiap blok |
+| Tabel 4.5 | `<tab-4-ffd-seed>` | AUPRC FFD per seed tanpa SMOTE pada PaySim dan BAF |
+| Tabel 4.6 | `<tab-typology>` | Tipologi sampel minoritas |
+| Tabel 4.7 | `<tab-4-smote-uji>` | Pengaruh SMOTE pada model federated per dataset |
+| Tabel 4.8 | `<tab-4-rq3-model>` | Kesamaan interpretasi antar client per model |
+| Tabel 4.9 | `<tab-4-rq3-paysim-feature>` | Fitur terpenting PaySim per model pada konfigurasi IID dan Non-IID tanpa SMOTE |
 
 Figures:
 
@@ -324,18 +323,36 @@ Figures:
 | Gambar 2.4 | `<fig-2-4>` | Ilustrasi mekanisme SMOTE |
 | Gambar 2.5 | `<fig-2-5>` | Contoh visualisasi SHAP dalam bentuk summary plot |
 | Gambar 2.6 | `<fig-2-6>` | Arsitektur Flower |
-| Gambar 3.1 | `<fig-3-1>` | Alur pelaksanaan penelitian. |
-| Gambar 3.2 | `<fig-3-2>` | Arsitektur Umum Sistem. |
-| Gambar 3.3 | `<fig-3-3>` | Skema pembagian data dua tingkat. |
-| Gambar 3.4 | `<fig-3-4>` | Skema pengukuran dua seed. |
-| Gambar 4.1 | `<fig-4-auprc-boxplot>` | Distribusi AUPRC test seluruh konfigurasi per dataset |
-| Gambar 4.2 | `<fig-typology>` | Distribusi tipe contoh minoritas (k = 5 tetangga terdekat) per dataset. Kelas minoritas BAF hampir seluruhnya *rare* dan *outlier*, sedangkan ULB didominasi *safe*. |
-| Gambar 4.3 | `<fig-4-rq3-spearman>` | Korelasi peringkat tanpa bobot antar client |
-| Gambar 4.4 | `<fig-4-rq3-weighted>` | Korelasi peringkat berbobot antar client |
+| Gambar 3.1 | `<fig-3-1>` | Alur pelaksanaan penelitian |
+| Gambar 3.2 | `<fig-3-2>` | Arsitektur umum sistem |
+| Gambar 3.3 | `<fig-3-3>` | Skema pembagian data dua tingkat |
+| Gambar 3.4 | `<fig-3-4>` | Skema pengukuran dua seed |
+| Gambar 4.1 | `<fig-4-auprc-boxplot>` | Distribusi AUPRC test seluruh konfigurasi dan seed per dataset |
+| Gambar 4.2 | `<fig-4-stabilitas>` | Persentase AUPRC terhadap model terbaik pada setiap blok federated |
+| Gambar 4.3 | `<fig-4-smote-stabilitas>` | Persentase AUPRC terhadap model terbaik pada setiap seed tanpa SMOTE dan dengan SMOTE |
+| Gambar 4.4 | `<fig-4-ih>` | Instance hardness dan deteksi kasus fraud pada FPR 1% per dataset |
+| Gambar 4.5 | `<fig-4-paysim-tsne>` | Sebaran t-SNE kasus fraud PaySim pada test set beberapa seed |
+| Gambar 4.6 | `<fig-4-ulb-tsne>` | Sebaran t-SNE kasus fraud sulit ULB pada test set beberapa seed |
+| Gambar 4.7 | `<fig-4-ulb-testdraw>` | Hubungan tingkat kesulitan test set dan AUPRC terpusat tanpa SMOTE pada ULB |
+| Gambar 4.8 | `<fig-4-baf-tsne>` | Sebaran t-SNE kasus fraud mudah dan sulit BAF pada test set seed 2, 3, dan 7 |
+| Gambar 4.9 | `<fig-typology>` | Distribusi tipe sampel minoritas (k = 5 tetangga terdekat) per dataset |
+| Gambar 4.10 | `<fig-4-iid-terpusat>` | Perubahan rata-rata AUPRC sepuluh seed pada kondisi IID terhadap pelatihan terpusat tanpa SMOTE |
+| Gambar 4.11 | `<fig-4-fraud-weight>` | Fraud weight partisi Non-IID dan peringkat AUPRC Non-IID tanpa SMOTE setiap seed |
+| Gambar 4.12 | `<fig-4-iid-noniid>` | Perubahan rata-rata AUPRC sepuluh seed pada kondisi Non-IID terhadap kondisi IID tanpa SMOTE |
+| Gambar 4.13 | `<fig-4-baf-partisi-smote>` | Partisi client dan perubahan AUPRC akibat SMOTE pada BAF Non-IID |
+| Gambar 4.14 | `<fig-4-paysim-partisi-smote>` | Partisi client dan perubahan AUPRC akibat SMOTE pada PaySim Non-IID |
+| Gambar 4.15 | `<fig-4-ulb-partisi-smote>` | Partisi client dan perubahan AUPRC akibat SMOTE pada ULB Non-IID |
+| Gambar 4.16 | `<fig-4-smote-mean>` | Perubahan rata-rata AUPRC sepuluh seed akibat SMOTE pada pelatihan federated |
+| Gambar 4.17 | `<fig-4-smote-tsne>` | Lokasi sampel sintetis SMOTE terhadap fraud asli dan transaksi sah pada training set seed 42 |
+| Gambar 4.18 | `<fig-4-rq3-model>` | Korelasi peringkat berbobot antar client per model |
+| Gambar 4.19 | `<fig-4-rq3-noniid>` | Perubahan rata-rata korelasi peringkat berbobot sepuluh seed pada kondisi Non-IID terhadap kondisi IID tanpa SMOTE |
+| Gambar 4.20 | `<fig-4-rq3-noniid-smote>` | Perubahan rata-rata korelasi peringkat berbobot sepuluh seed pada kondisi Non-IID terhadap kondisi IID dengan SMOTE |
+| Gambar 4.21 | `<fig-4-rq3-smote>` | Perubahan rata-rata korelasi peringkat berbobot sepuluh seed akibat SMOTE |
+| Gambar 4.22 | `<fig-4-rq3-rank>` | Kesamaan interpretasi dan rata-rata peringkat AUPRC per model |
 
 Note the label/number skew this table exists to prevent: `<tab-3-4>` renders as
 **Tabel 3.6**, `<tab-3-explainer>` as **Tabel 3.7**, `<tab-3-5>` as **Tabel 3.8**,
-`<tab-3-hp-umum>` as **Tabel 3.9**, and `<tab-3-6>` as **Tabel 3.10**. The skew
+and `<tab-3-hp-umum>` as **Tabel 3.10** (after `<tab-3-dimensi>`, Tabel 3.9, inserted in §3.4.1 on 2026-12-19). (`<tab-3-6>`, the single per-model hyperparameter table, was split into six `<tab-3-hp-*>` tables on 2026-12-17, one after each model's paragraph in §3.4.4 `<sec-impl-pelatihan>`.) The skew
 widened by one on 2026-10-05 when `<tab-3-smote>` was inserted in §3.3.3. Cite with `@label`; never write a literal number
 into prose — a `@label` reference follows a renumber, a literal does not. As of
 2026-09-29 `content.typ` contains **zero** literal "Tabel N.N" in prose; keep it
@@ -343,12 +360,12 @@ that way.
 
 | Code area changed | Thesis location to update |
 |---|---|
-| Hyperparameters / any `conf/*.yaml` / `registry.yaml` values | Per-model values: Tabel «Konfigurasi Hyperparameter Eksperimen per Model» `<tab-3-6>`. Values shared by every model (K, rounds, α, seed, SMOTE): Tabel «Konfigurasi Umum Eksperimen» `<tab-3-hp-umum>` |
-| Dependencies / versions (`requirements.txt`, `pyproject.toml`) | Tabel «Spesifikasi Lingkungan Pengembangan» `<tab-3-5>` |
+| Hyperparameters / any `conf/*.yaml` / `registry.yaml` values | Per-model values, including global rounds R (moved from `<tab-3-hp-umum>` 2026-12-17): that model's Tabel «Konfigurasi hyperparameter …» `<tab-3-hp-lr|svm|gbm|ffd|ft|fedxgbllr>` in §3.4.4. Values shared by every model (K, α, seed, SMOTE): Tabel «Konfigurasi umum eksperimen» `<tab-3-hp-umum>` |
+| Dependencies / versions (`requirements.txt`, `pyproject.toml`) | Tabel «Spesifikasi lingkungan pengembangan» `<tab-3-5>` |
 | Preprocessing (`preprocessing/paysim.py`, dropped cols, features, encoding, scaling, split) | **§3.3.1**, **§3.4.1**, and the feature tables `<tab-4-fitur-paysim>`, `<tab-4-fitur-ulb>`, `<tab-4-fitur-baf>` with their intro paragraph in the BAB 4 preamble |
 | Client partitioning (`partitioning/dirichlet.py`, IID/Dirichlet, α set, K) | **§3.3.2** and **§3.4.2** |
-| Oversampling / SMOTE / ADASYN (`preprocessing/smote.py`, `adasyn.py`, `oversampling.py`) | Tabel «Konfigurasi Parameter SMOTE» `<tab-3-smote>` (`sampling_strategy`, `k_neighbors`, `random_state`, `enabled`), **§3.3.3** and **§3.4.3** |
-| Models & aggregation strategies (`models/*/`, any `strategy.py`) | Tabel «Pemetaan Model dengan Skema Agregasi» `<tab-3-4>`, **§3.3.4**, **§3.4.4** |
+| Oversampling / SMOTE / ADASYN (`preprocessing/smote.py`, `adasyn.py`, `oversampling.py`) | Tabel «Konfigurasi parameter SMOTE» `<tab-3-smote>` (`sampling_strategy`, `k_neighbors`, `random_state`; the `enabled` row was dropped 2026-12-17), **§3.3.3** and **§3.4.3** |
+| Models & aggregation strategies (`models/*/`, any `strategy.py`) | Tabel «Pemetaan model dengan skema agregasi» `<tab-3-4>`, **§3.3.4**, **§3.4.4** |
 | Evaluation metrics & SHAP (`evaluation/`, `experiments/shap_*.py`) | **§3.3.5** and **§3.4.5** |
 | Dataset facts (row/feature count, fraud ratio, columns) | `<tab-3-1>` / `<tab-3-2>` (PaySim), `<tab-3-3>` (ULB), `<tab-baf-char>` (BAF) |
 | Pipeline restructuring (stage order/count) | **Gambar 3.1** — and **Gambar 3.2** if the logical-layer / model / scheme counts change. Both are hand-drawn: flag it for the author, there is no regeneration step |
@@ -358,18 +375,49 @@ BAB 3/4 figures split into two kinds, and `analysis/figures/make_all.py`
 enforces that every one of them is accounted for (`--check` fails on a figure
 that is in neither set):
 
+- **Copied** (`COPIED`) — PNGs copied byte for byte from elsewhere in the repo;
+  `--check` fails if a copy drifts. **Empty since 2026-12-15**: it briefly held
+  the English stand-ins for the diagnosis figures, now generated (below).
+- **Diagnosis figures** (`GENERATORS`, 2026-12-15) — Gambar 4.4–4.8, 4.13–4.15 and
+  4.17 (`fig_4_ih.py`, `fig_4_paysim_tsne.py`, `fig_4_ulb_tsne.py`, `fig_4_ulb_testdraw.py`,
+  `fig_4_baf_tsne.py`, `fig_4_partisi_smote.py` (BAF, PaySim and ULB; was `fig_4_baf_partisi_smote.py` until 2026-12-16), `fig_4_smote_tsne.py`,
+  shared code in `_diag.py`). Simplified Indonesian redraws of the ten-seed
+  analysis: they read its cache (`analysis/10seeds/cache/`: out-of-fold scores,
+  test indices, t-SNE embeddings) and the v2 bundle, and recompute nothing.
+  Each script recounts the numbers BAB 4 quotes (3.029/185, 72, 8/15, 436/420/402,
+  185/53/50×, 22/17/79%, and Gambar 4.4's instance hardness and FPR 1%
+  shares) and stops if the cache disagrees. All three datasets are scored by the
+  same out-of-fold LR and XGBoost (`analysis/10seeds/12`, `19`, `28`); BAF's
+  easy/hard category moved from HistGradientBoosting to XGBoost on 2026-12-16
+  (author's instruction), which moved 433/404/397 to 436/420/402.
 - **Generated** (`GENERATORS`) — Gambar 4.1 (`fig_4_auprc_boxplot.py`, AUPRC
-  boxplot of all 96 cells, added in §4.1.1 on the author's instruction
-  2026-11-05), Gambar 4.2 (`fig_4_1_minority_typology.py`; the script name
-  predates the renumber) and Gambar 4.3 and 4.4 (both from
-  `fig_4_rq3_korelasi_boxplot.py`: between-client Spearman tanpa bobot and
-  berbobot per model over the 66 federated main cells, no inset and each with
-  its own Y scale (lowest cell floored to 0,05 up to 1,00: 0,75 tanpa bobot,
-  0,65 berbobot) since 2026-11-12, so they are not meant to be compared by
-  eye; together they replaced Tabel `<tab-4-rq3-corr>` on
-  2026-11-05, and the script checks that the paragraph after
-  `<fig-4-rq3-weighted>` quotes the weighted medians and the FedXGBllr range
-  the data gives),
+  boxplot; since 2026-12-15 of all 960 ten-seed SVM v2 runs, earlier of the 96 seed-42 cells, added in §4.1.1 on the author's instruction
+  2026-11-05), Gambar 4.2 (`fig_4_stabilitas.py`, 2026-12-15: dot plot of each model's
+  % of the best AUPRC in each of the 11 federated blocks, coloured by dataset,
+  with the mean marked and models ordered by mean rank; Gambar 4.3
+  (`fig_4_smote_stabilitas.py`: the same % of best, per seed, tanpa SMOTE (hollow)
+  beside SMOTE (filled) over the 5 paired federated blocks, median marked. It
+  replaced `fig_4_smote_change.py` (per-seed AUPRC change due to SMOTE), which is
+  kept unregistered; the author may revert — text and steps in
+  `docs/bab4_alternatives.md`); replaced Tabel `<tab-4-stabilitas>` on the author's
+  instruction), Gambar 4.9 (`fig_4_1_minority_typology.py`; the script name
+  predates the renumber), Gambar 4.10 and 4.12 (`fig_4_partisi_change.py`, 2026-12-16:
+  lollipop of the ten-seed mean AUPRC change IID vs terpusat and Non-IID vs IID,
+  tanpa SMOTE; FedXGBllr vs XGBoost terpusat), Gambar 4.11 (`fig_4_fraud_weight.py`,
+  2026-12-16: fraud weight vs Non-IID AUPRC rank per seed, one panel per model;
+  replaced Tabel `<tab-4-fraud-weight>` on the author's instruction), Gambar 4.16
+  (`fig_4_smote_mean.py`, 2026-12-16: % change of the ten-seed mean AUPRC due to SMOTE per
+  federated model (mean, not median, on the author's instruction, to match 4.10/4.12), IID and Non-IID panels; replaced Tabel `<tab-4-smote-dataset>` on
+  the author's instruction) and Gambar 4.18–4.22 (`fig_4_rq3_sepuluh_seed.py`,
+  2026-12-16, the ten-seed §4.3: weighted between-client correlation of all 660 main
+  federated cells per model; 4.19 and 4.20: % change of the ten-seed mean Non-IID vs IID
+  per model and dataset, tanpa SMOTE and SMOTE, in the design of 4.12 (per seed until
+  2026-12-16); 4.21: % change of the ten-seed mean due to SMOTE per model, IID and
+  Non-IID panels, in the design of 4.16 (author, 2026-12-16); 4.22: mean
+  correlation vs mean AUPRC rank. SVM from the v2 SHAP tree. Every number §4.3
+  quotes is checked by `analysis/rq3_ten_seeds.py`, which writes nothing. They
+  replaced the seed-42 boxplots of `fig_4_rq3_korelasi_boxplot.py`, kept but no
+  longer registered),
   built from the experiment CSVs. Do not hand-edit
   those PNGs: change the script, or the data, and rebuild.
 - **Authored by hand** (`EXTERNAL`) — the method diagrams Gambar 3.1–3.4. As of
@@ -392,6 +440,19 @@ that is in neither set):
   is structural only. The superseded PNG is still in `resources/` and is now
   unreferenced — flagged, not deleted, per the rule below.
 
+**Lampiran — `buku/lampiran.typ` is generated** (author, 2026-12-17) by
+`analysis/lampiran.py` from the ten-seed v2 data (`metrics_long.csv`,
+`partitions.csv`, and the 660 SHAP cells via `rq3_ten_seeds.load()`): Lampiran A
+(configurations run, SMOTE multiplier per Non-IID client), B (AUPRC mean ± SD per
+dataset) and C (weighted correlation and Kuncheva mean ± SD). Per-seed tables were
+added and then removed on the author's instruction (2026-12-17). Lampiran D (AI attribution,
+`<tab-d-ai>`) is not generated: it is written in `thesis.typ` after the include. It recomputes a few
+BAB 4 numbers and stops on a mismatch. Do not hand-edit the file: change the script
+and rerun; `python analysis/lampiran.py --check` fails if it is stale. Appendix
+tables number as «Tabel A.1»: `template.typ`'s `lampiran(letter, title)` writes the
+heading, sets `appendix-letter` and restarts the counters, and `fig-chapter()`
+supplies the prefix to captions, references and the outlines.
+
 BAB 2 figures are external/illustrative and are not generated.
 Not every PNG in `resources/` is referenced: some are from dropped drafts. An
 unreferenced file is not automatically dead — flag it, do not delete it.
@@ -403,10 +464,10 @@ What is frozen is no longer "BAB 4 and 5" but the following:
 
 | region | status |
 |---|---|
-| BAB 1, BAB 2, BAB 3 | the author's text. Change only on his instruction. |
-| BAB 4 preamble, §4.1, §4.2 | **frozen**, with §4.1.1 and §4.2.1 re-frozen as of 2026-10-05. **No longer byte-identical since 2026-10-31**, on the author's two instructions of that date: table design moved to `template.typ`, and wording unified under «Writing consistency». Both changed no number, cell value or claim. The preamble also gained an intro paragraph and three feature tables (`<tab-4-fitur-paysim>`, `<tab-4-fitur-ulb>`, `<tab-4-fitur-baf>`) on the author's instruction (2026-10-31), which moved every other BAB 4 table number up by three. The six AUPRC and Recall\@5%FPR tables (`<tab-4-auprc-*>`, `<tab-4-rfpr-*>`) were reduced to their tanpa SMOTE columns, also on the author's instruction (2026-10-31); the removed values remain in `results/clean_summary.csv`, and prose quoting them is flagged to the author, not rewritten. On 2026-11-05, on the author's instruction (from `TATATA_konsisten.docx`), §4.1.1's paragraph after the three AUPRC tables was replaced by two paragraphs plus `<fig-4-auprc-boxplot>` (Gambar 4.1), which moved the typology figure to Gambar 4.2; the dropped "773/484/15 kali batas bawah" sentence still stands in §4.1.3. §4.2.1 gained one sentence and `<tab-4-iid-noniid>` on the author's instruction; its three paragraphs are otherwise untouched. Its history: it was unfrozen for a supplementary-metrics insertion, then revised again on the author's instruction — the three `<tab-4-supp-*>` tables were replaced by the single `<tab-4-cal-slope>` (calibration slope only; F1/Precision/Recall/FPR aktual/Brier/CITL are no longer reported anywhere), and the closing two paragraphs are now the author's own text. |
-| BAB 4 §4.3 (`<sec-hasil-rq3>`) | the author's replaced text. **It cites nothing** — no `@key`, no author-year. On 2026-11-05, on the author's instruction, Tabel `<tab-4-rq3-corr>` was replaced by two boxplots, `<fig-4-rq3-spearman>` (Gambar 4.3) and `<fig-4-rq3-weighted>` (Gambar 4.4); its one introducing sentence was reworded to describe distributions, and Tabel 4.18–4.21 became 4.17–4.20. Later the same day, also on the author's instruction, the IID vs Non-IID comparison in §4.3.2 was widened from the three KernelSHAP models to all six: `<tab-4-rq3-noniid>` (tanpa SMOTE, 18 rows) and `<tab-4-rq3-noniid-smote>` (dengan SMOTE, 12 rows) cover all 30 pairs, and the prose quotes 20/30 decreases, mean 0,033, Wilcoxon p = 0,0078, with the per-group split (KernelSHAP 11/15, 0,054, p = 0,0042; LR/SVM/GBM 9/15, 0,011, p = 0,21). Source of those numbers: `analysis/rq3_wilcoxon.py` (reads `shap_summary_v2.csv`, writes nothing). |
-| BAB 5 (KESIMPULAN DAN SARAN) | the author's replaced text. **Cites nothing.** Item 3 was updated 2026-11-05 on the author's instruction to the all-model IID vs Non-IID figures of §4.3.2 (`analysis/rq3_wilcoxon.py`). |
+| BAB 1, BAB 2, BAB 3 | the author's text. Change only on his instruction. On 2026-12-16 ("clearkan bab 3") BAB 3 was aligned with the finished ten-seed BAB 4: §3.3.5 gained the %-change measure and the two-sided SMOTE Wilcoxon of `<tab-4-smote-uji>`, its RQ3 one-sided Wilcoxon became a ten-seed-mean comparison, §3.4.4 names the centralized SVM (LinearSVC), §3.4.5 says ten seeds; BAB 2's one-sided Wilcoxon paragraph was removed (author's choice). On 2026-12-17, on the author's instruction, §2.1.1, §2.1.2 and §2.1.4 each gained a three-column table (Penelitian, Penjelasan singkat, Hubungan dengan penelitian ini) with one introducing sentence, written by Claude (§2.1.3's was removed by the author); `<tab-2-1>` is now Tabel 2.4. Claude's sentences were marked `// CLAUDE` until 2026-12-19, when the author had every such marker removed from the thesis sources (data-source notes in those comments were kept). On 2026-12-19, on the author's instruction, §3.4.5 lost its rank thresholds for the easy/hard categories (PaySim 5.000/500, ULB 100; BAF's 1% stays), the `// TODO(alasan)` comment, the separate t-SNE paragraph (log-scaled PaySim money columns, SMOTE-location measurement details, the GBM `l2_regularization` check; one t-SNE sentence joined the paragraph before) and the FedXGBllr single-function sentences of the SHAP implementation. |
+| BAB 4 preamble, §4.1, §4.2 | **Rewritten 2026-12-15 on the author's instruction** from his ten-seed draft (SVM v2; sources `v2/results/svm/pages/v2/results/seeds/_bundle/`, `.../ranking/block_scores.csv`, `analysis/10seeds/`). Per-dataset rank and stability columns use federated blocks only (author's decision). The preamble gained one sentence naming the ten seeds. Every earlier §4.1–§4.2 table (AUPRC, Recall\@5%FPR, best-FL, DL-vs-FedXGBllr, Dong benchmark, IID/Non-IID, SMOTE) was dropped, also on his instruction. History before that: **frozen**, with §4.1.1 and §4.2.1 re-frozen as of 2026-10-05. **No longer byte-identical since 2026-10-31**, on the author's two instructions of that date: table design moved to `template.typ`, and wording unified under «Writing consistency». Both changed no number, cell value or claim. The preamble also gained an intro paragraph and three feature tables (`<tab-4-fitur-paysim>`, `<tab-4-fitur-ulb>`, `<tab-4-fitur-baf>`) on the author's instruction (2026-10-31), which moved every other BAB 4 table number up by three. The six AUPRC and Recall\@5%FPR tables (`<tab-4-auprc-*>`, `<tab-4-rfpr-*>`) were reduced to their tanpa SMOTE columns, also on the author's instruction (2026-10-31); the removed values remain in `results/clean_summary.csv`, and prose quoting them is flagged to the author, not rewritten. On 2026-11-05, on the author's instruction (from `TATATA_konsisten.docx`), §4.1.1's paragraph after the three AUPRC tables was replaced by two paragraphs plus `<fig-4-auprc-boxplot>` (Gambar 4.1), which moved the typology figure to Gambar 4.2; the dropped "773/484/15 kali batas bawah" sentence still stands in §4.1.3. §4.2.1 gained one sentence and `<tab-4-iid-noniid>` on the author's instruction; its three paragraphs are otherwise untouched. Its history: it was unfrozen for a supplementary-metrics insertion, then revised again on the author's instruction — the three `<tab-4-supp-*>` tables were replaced by the single `<tab-4-cal-slope>` (calibration slope only; F1/Precision/Recall/FPR aktual/Brier/CITL are no longer reported anywhere), and the closing two paragraphs are now the author's own text. On 2026-12-19, on the author's instruction: the preamble says «hasil pada bab ini dirangkum dari 960 eksekusi» (was «Subbab 4.1 dan 4.2»; §4.3 uses 660 of them), and §4.2's ULB SMOTE paragraph lost the GBM saturated-probability sentences and the «perbaikan numerik» sentence (recorded in a `// Dihapus penulis 2026-12-19` comment). |
+| BAB 4 §4.3 (`<sec-hasil-rq3>`) | the author's replaced text. **It cites nothing** — no `@key`, no author-year. **Replaced 2026-12-16 by the author's ten-seed draft (SVM v2)**, numbers filled and checked by `analysis/rq3_ten_seeds.py`; Claude's corrections were marked `// CLAUDE` until the author had the markers removed (2026-12-19). The seed-42 tables and boxplots described next are gone. History: On 2026-11-05, on the author's instruction, Tabel `<tab-4-rq3-corr>` was replaced by two boxplots, `<fig-4-rq3-spearman>` (Gambar 4.3) and `<fig-4-rq3-weighted>` (Gambar 4.4); its one introducing sentence was reworded to describe distributions, and Tabel 4.18–4.21 became 4.17–4.20. Later the same day, also on the author's instruction, the IID vs Non-IID comparison in §4.3.2 was widened from the three KernelSHAP models to all six: `<tab-4-rq3-noniid>` (tanpa SMOTE, 18 rows) and `<tab-4-rq3-noniid-smote>` (dengan SMOTE, 12 rows) cover all 30 pairs, and the prose quotes 20/30 decreases, mean 0,033, Wilcoxon p = 0,0078, with the per-group split (KernelSHAP 11/15, 0,054, p = 0,0042; LR/SVM/GBM 9/15, 0,011, p = 0,21). Source of those numbers: `analysis/rq3_wilcoxon.py` (reads `shap_summary_v2.csv`, writes nothing). |
+| BAB 5 (KESIMPULAN DAN SARAN) | **Redrafted by Claude 2026-12-16 on the author's instruction** from the finished ten-seed BAB 4 ("susun draft bab 5 … melihat pembahasan bab 4 yang terbaru"); awaiting his review. Every number is quoted from BAB 4 (no new findings). Saran 3 cites `batista2004balancing`, `weiss2007costsensitive`, `chawla2002smote`, carried over from the previous version. History: the author's replaced text; item 3 was updated 2026-11-05 to the seed-42 all-model IID vs Non-IID figures (`analysis/rq3_wilcoxon.py`). Reviewed by the author 2026-12-19: Saran item 5 removed; Kesimpulan 1–3 reworded by him (no number changed); content declared done. |
 
 `<sec-hasil-rq3>` currently has a definition and **zero references** — BAB 3's and
 BAB 5's went with their replacements. That is harmless and the label stays.
@@ -441,7 +502,8 @@ Run `typst compile buku/thesis.typ buku/thesis.pdf` and confirm **zero errors an
 zero warnings** before you call a change done. A code change that breaks the
 thesis build is an incomplete change.
 
-For a change to thesis text, also run the grep under «Writing consistency».
+For a change to thesis text, also run the grep under «Writing consistency». After a change to the ten-seed data or to `analysis/lampiran.py`, run
+`python analysis/lampiran.py --check`.
 
 For anything touching the RQ3 SHAP path, also run:
 
